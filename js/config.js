@@ -1,6 +1,6 @@
-/* Paste your Supabase project's URL and "anon public" key here (Supabase > Project Settings > API).
+/* Supabase project URL and public key (Project Settings > API Keys: the "publishable" key, or the legacy "anon public" key).
    Both are safe to publish: the database's own rules decide who can read or write. */
 window.CABIN_CONFIG = {
-  supabaseUrl: 'YOUR_SUPABASE_URL',
+  supabaseUrl: 'https://ndvfqzcmpkmutfkbvzie.supabase.co',
   supabaseAnonKey: 'YOUR_SUPABASE_ANON_KEY'
 };

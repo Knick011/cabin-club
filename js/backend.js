@@ -5,7 +5,7 @@
 (function(){
   if(window.claude&&typeof window.claude.use==='function')return;
   var CFG=window.CABIN_CONFIG||{};
-  var SUPA_JS='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
+  var SUPA_JS='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
   var sb=null,session=null,owner=false,cache={},collReady={},listeners={},urlCache={},urlWant={},urlTimer=0;
   var SIGNED_TTL=60*60*24*6;
 
@@ -18,13 +18,13 @@
   function loadScript(src){return new Promise(function(res,rej){var s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
 
   /* ---------- sign-in screen ---------- */
-  function gate(html){var g=document.getElementById('gate');if(!g){g=document.createElement('div');g.id='gate';g.className='gate';document.body.appendChild(g);}g.innerHTML='<div class="gate-card"><img src="img/cabin.png" alt="" width="72"><h1>The Cabin Club</h1>'+html+'</div>';g.hidden=false;return g;}
+  function gate(html){if(!document.body){document.addEventListener('DOMContentLoaded',function(){gate(html);});return null;}var g=document.getElementById('gate');if(!g){g=document.createElement('div');g.id='gate';g.className='gate';document.body.appendChild(g);}g.innerHTML='<div class="gate-card"><img src="img/cabin.png" alt="" width="72"><h1>The Cabin Club</h1>'+html+'</div>';g.hidden=false;return g;}
   function hideGate(){var g=document.getElementById('gate');if(g)g.hidden=true;}
   function role(){return sb.rpc('my_role').then(function(r){if(r.error)throw r.error;return r.data;});}
 
   /* ---------- start-up ---------- */
   var ready=(function(){
-    if(!CFG.supabaseUrl||/YOUR_/.test(CFG.supabaseUrl)){gate('<p>Almost there! The cabin isn’t connected to its database yet.</p><p class="fine">Put your Supabase project URL and public key into <code>js/config.js</code> (see SETUP.md).</p>');return Promise.reject('no config');}
+    if(!CFG.supabaseUrl||!CFG.supabaseAnonKey||/YOUR_/.test(CFG.supabaseUrl+CFG.supabaseAnonKey)){gate('<p>Almost there! The cabin isn’t connected to its database yet.</p><p class="fine">Nihith still needs to add the Supabase key to <code>js/config.js</code>.</p>');return Promise.reject('no config');}
     return loadScript(SUPA_JS).then(function(){
       sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true}});
       return sb.auth.getSession();
@@ -44,6 +44,8 @@
       sb.auth.onAuthStateChange(function(ev){if(ev==='SIGNED_OUT')location.reload();});
     }).catch(function(e){if(e!=='no config'){var m=(e&&e.message)||String(e);gate('<p>The cabin couldn\u2019t open.</p><p class="fine">'+(/anonymous/i.test(m)?'Anonymous sign-ins are switched off in Supabase (Authentication > Sign In / Providers).':m.replace(/[<>&]/g,''))+'</p><button class="btn" onclick="location.reload()">Try again</button>');}throw e;});
   })();
+
+  ready.catch(function(){});
 
   /* ---------- db: the same small API the app already speaks ---------- */
   function refetch(coll){
