@@ -20,30 +20,47 @@
   /* ---------- sign-in screen ---------- */
   function gate(html){var g=document.getElementById('gate');if(!g){g=document.createElement('div');g.id='gate';g.className='gate';document.body.appendChild(g);}g.innerHTML='<div class="gate-card"><img src="img/cabin.png" alt="" width="72"><h1>The Cabin Club</h1>'+html+'</div>';g.hidden=false;return g;}
   function hideGate(){var g=document.getElementById('gate');if(g)g.hidden=true;}
+  function toEmail(n){n=String(n||'').trim().toLowerCase();if(n.indexOf('@')>0)return n;var slug=n.replace(/[^a-z0-9]+/g,'.').replace(/^\.+|\.+$/g,'');return slug?slug+'.cabin@example.com':'';}
   function signInScreen(){
     return new Promise(function(resolve){
       var mode='in';
       function draw(msg){
-        gate('<p>'+(mode==='in'?'Sign in to plan the trip with the crew.':'First time here? Make a password for this email.')+'</p>'+
-          '<form id="gateForm"><input name="email" type="email" autocomplete="email" placeholder="Your email" required>'+
+        gate('<p>'+(mode==='in'?'Welcome back! Sign in to the cabin.':'First time here? Make a login. No email needed.')+'</p>'+
+          '<form id="gateForm"><input name="name" autocomplete="username" autocapitalize="none" placeholder="Your name (e.g. abby)" required maxlength="40">'+
           '<input name="pw" type="password" autocomplete="'+(mode==='in'?'current-password':'new-password')+'" placeholder="'+(mode==='in'?'Password':'Make a password (6+ characters)')+'" minlength="6" required>'+
-          '<button class="btn">'+(mode==='in'?'Come inside':'Create my login')+'</button></form>'+
+          (mode==='up'?'<input name="code" autocapitalize="none" autocomplete="off" placeholder="Cabin code (ask Nihith)" required>':'')+
+          '<button class="btn">'+(mode==='in'?'Come inside':'Join the cabin')+'</button></form>'+
           '<p class="gate-msg">'+(msg||'')+'</p>'+
           '<button class="gate-swap" id="gateSwap">'+(mode==='in'?'First time? Make a login':'Already have a login? Sign in')+'</button>'+
-          '<p class="fine">Only the seven invited emails can get in.</p>');
+          '<p class="fine">Remember your name and password: you’ll use them on any other phone or computer.</p>');
         document.getElementById('gateSwap').onclick=function(){mode=mode==='in'?'up':'in';draw();};
-        document.getElementById('gateForm').onsubmit=function(e){e.preventDefault();var f=e.target,em=f.email.value.trim().toLowerCase(),pw=f.pw.value;f.querySelector('button').disabled=true;
+        document.getElementById('gateForm').onsubmit=function(e){e.preventDefault();var f=e.target,em=toEmail(f.name.value),pw=f.pw.value,code=f.code?f.code.value:'';
+          if(!em){draw('Type a name with at least one letter or number.');return;}
+          f.querySelector('button').disabled=true;
           var p=mode==='in'?sb.auth.signInWithPassword({email:em,password:pw}):sb.auth.signUp({email:em,password:pw});
           p.then(function(r){
-            if(r.error){var m=r.error.message||'';draw(/invalid login/i.test(m)?'Email or password doesn’t match. First time? Tap “Make a login” below.':/registered|exists/i.test(m)?'You already have a login. Sign in instead.':m);return;}
-            if(!r.data.session){draw('Login made, but email confirmation is still switched on in Supabase. Ask Nihith to switch off “Confirm email”.');return;}
-            session=r.data.session;resolve();
+            if(r.error){var m=r.error.message||'';draw(/invalid login/i.test(m)?'That name and password don’t match. First time? Tap “Make a login”.':/registered|exists/i.test(m)?(mode==='up'?'That name is taken. Pick another, or sign in if it’s yours.':m):m);return;}
+            if(!r.data.session){draw('Login made, but “Confirm email” is still on in Supabase. Nihith needs to switch it off.');return;}
+            session=r.data.session;
+            if(mode==='up')return sb.rpc('join_cabin',{code:code}).then(function(){resolve();});
+            resolve();
           });};
       }
       draw();
     });
   }
-  function notMember(){gate('<p>This email (<b>'+session.user.email.replace(/[<>&]/g,'')+'</b>) isn’t on the cabin list yet.</p><p class="fine">Ask Nihith to add it, then tap below.</p><button class="btn" onclick="location.reload()">Try again</button> <button class="gate-swap" id="gateOut">Use a different email</button>');document.getElementById('gateOut').onclick=function(){sb.auth.signOut().then(function(){location.reload();});};}
+  function codeScreen(){
+    return new Promise(function(resolve){
+      function draw(msg){
+        gate('<p>One last thing: enter the cabin code to get inside.</p><form id="codeForm"><input name="code" autocapitalize="none" autocomplete="off" placeholder="Cabin code" required><button class="btn">Unlock the cabin</button></form><p class="gate-msg">'+(msg||'')+'</p><button class="gate-swap" id="gateOut">Sign out</button>');
+        document.getElementById('gateOut').onclick=function(){sb.auth.signOut().then(function(){location.reload();});};
+        document.getElementById('codeForm').onsubmit=function(e){e.preventDefault();var b=e.target.querySelector('button');b.disabled=true;
+          sb.rpc('join_cabin',{code:e.target.code.value}).then(function(r){if(r.error){draw(r.error.message);return;}if(r.data===true)resolve();else draw('That code isn’t right. Check with Nihith.');});};
+      }
+      draw();
+    });
+  }
+  function role(){return sb.rpc('my_role').then(function(r){if(r.error)throw r.error;return r.data;});}
   window.cabinSignOut=function(){if(sb)sb.auth.signOut().then(function(){location.reload();});};
 
   /* ---------- start-up ---------- */
@@ -53,11 +70,10 @@
       sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true}});
       return sb.auth.getSession();
     }).then(function(r){session=r.data.session;if(!session)return signInScreen();})
-    .then(function(){return sb.from('members').select('email,role');})
+    .then(role).then(function(r){if(r)return r;return codeScreen().then(role);})
     .then(function(r){
-      var me=(r.data||[]).find(function(m){return m.email.toLowerCase()===session.user.email.toLowerCase();});
-      if(!me){notMember();throw 'not member';}
-      owner=me.role==='owner';hideGate();
+      if(!r)throw 'not member';
+      owner=r==='owner';hideGate();
       sb.channel('docs-live').on('postgres_changes',{event:'*',schema:'public',table:'docs'},function(pl){
         var row=pl.new&&pl.new.path?pl.new:null,old=pl.old||{};
         if(pl.eventType==='DELETE'){if(old.path){delete cache[old.path];emit(collOf(old.path));}return;}

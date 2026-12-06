@@ -4,19 +4,14 @@
 -- Safe to run again later (it won't duplicate anything).
 -- =====================================================================
 
--- STEP 1: who's allowed in. Put Nihith's email as 'owner', everyone else as 'member'.
+-- STEP 1: the owner (you). Put your own email here. Friends join with a cabin code
+-- instead (see 02-cabin-code.sql), so their emails are never needed.
 create table if not exists public.members(
   email text primary key,
   role  text not null default 'member' check (role in ('owner','member'))
 );
 insert into public.members(email, role) values
-  ('nihith@example.com', 'owner'),   -- <- Nihith's email
-  ('rana@example.com',   'member'),
-  ('abby@example.com',   'member'),
-  ('aadi@example.com',   'member'),
-  ('esther@example.com', 'member'),
-  ('tom@example.com',    'member'),
-  ('minh@example.com',   'member')
+  ('YOUR-EMAIL@example.com', 'owner')
 on conflict (email) do update set role = excluded.role;
 
 -- STEP 2: the shared cabin notebook (one row per note, item, vote...)
