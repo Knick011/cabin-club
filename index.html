@@ -6,9 +6,9 @@
 <title>The Cabin Club</title>
 <link rel="preload" href="fonts/nunito-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/lilita-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/fonts.css?v=14">
-<link rel="stylesheet" href="css/cabin.css?v=14">
-<link rel="stylesheet" href="css/polish.css?v=14">
+<link rel="stylesheet" href="css/fonts.css?v=15">
+<link rel="stylesheet" href="css/cabin.css?v=15">
+<link rel="stylesheet" href="css/polish.css?v=15">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#203E36">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -37,10 +37,12 @@
   addEventListener('load',function(){setTimeout(function(){if(window.__cabinBooted)try{sessionStorage.removeItem('cc-rescue');}catch(e){}},8000);});
 })();
 </script>
-<script src="js/config.js?v=14"></script>
-<script src="js/backend.js?v=14"></script>
+<script src="js/config.js?v=15"></script>
+<script src="js/backend.js?v=15"></script>
 </head>
-<body>
+<body class="booting">
+<div id="splash" class="splash" aria-hidden="true"><div class="sp-in"><div class="sp-cabin"><span class="sp-smoke"><i></i><i></i><i></i></span><img src="img/cabin.png" alt="" width="110" height="110"></div><div class="sp-title">The Cabin Club</div><div class="sp-sub" id="spSub">Lighting the fire…</div><div class="sp-dots"><i></i><i></i><i></i></div></div></div>
+<script>(function(){var l=['Lighting the fire…','Fluffing the pillows…','Counting marshmallows…','Shovelling the path…','Warming up the cocoa…'];var e=document.getElementById('spSub');if(e)e.textContent=l[Math.floor(Math.random()*l.length)];setTimeout(function(){var s=document.getElementById('splash');if(s)s.classList.add('out');document.body.classList.remove('booting');},9000);})();</script>
 <canvas id="snow" aria-hidden="true"></canvas>
 
 <!-- ===== HERO ===== -->
@@ -56,7 +58,7 @@
     </defs>
     <rect width="1200" height="560" fill="url(#sky)"/>
     <g id="stars"></g>
-    <circle cx="980" cy="92" r="34" fill="#f7ecc8"/><circle cx="994" cy="84" r="30" fill="#203E36" opacity=".18"/>
+    <g id="moon"><circle id="moonDisc" cx="980" cy="92" r="34" fill="#f7ecc8"/><circle id="moonShade" cx="994" cy="84" r="30" fill="#203E36" opacity=".18"/></g>
     <line class="shoot" x1="0" y1="0" x2="90" y2="0" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
     <path d="M0 360 L120 250 L210 320 L330 210 L470 330 L560 280 L700 360 L820 240 L960 340 L1060 270 L1200 350 V560 H0Z" fill="#355f52" opacity=".55"/>
     <path d="M0 390 L160 300 L300 370 L420 310 L560 380 L760 300 L900 380 L1050 320 L1200 380 V560 H0Z" fill="#2a4d43" opacity=".7"/>
@@ -462,18 +464,18 @@
 <div class="wave" id="wave" aria-live="polite"></div>
 <div class="walker-lane" id="lane" aria-hidden="true"></div>
 
-<script src="js/data.js?v=14"></script>
-<script src="js/core.js?v=14"></script>
-<script src="js/crew.js?v=14"></script>
-<script src="js/chat.js?v=14"></script>
-<script src="js/plan.js?v=14"></script>
-<script src="js/fun.js?v=14"></script>
-<script src="js/money.js?v=14"></script>
-<script src="js/ux.js?v=14"></script>
-<script src="js/v3.js?v=14"></script>
-<script src="js/admin.js?v=14"></script>
-<script src="js/qol.js?v=14"></script>
-<script src="js/extras.js?v=14"></script>
-<script src="js/main.js?v=14"></script>
+<script src="js/data.js?v=15"></script>
+<script src="js/core.js?v=15"></script>
+<script src="js/crew.js?v=15"></script>
+<script src="js/chat.js?v=15"></script>
+<script src="js/plan.js?v=15"></script>
+<script src="js/fun.js?v=15"></script>
+<script src="js/money.js?v=15"></script>
+<script src="js/ux.js?v=15"></script>
+<script src="js/v3.js?v=15"></script>
+<script src="js/admin.js?v=15"></script>
+<script src="js/qol.js?v=15"></script>
+<script src="js/extras.js?v=15"></script>
+<script src="js/main.js?v=15"></script>
 </body>
 </html>

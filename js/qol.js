@@ -175,3 +175,60 @@
   if(typeof flush==='function'){var _flush=flush;window.flush=flush=function(){_flush();if(Object.keys(drafts).length)restore();};}
   setTimeout(restore,1200);
 })();
+
+/* ===== Opening screen and first load ===== */
+(function(){
+  var t0=Date.now(),done=false;
+  function finish(){
+    if(done)return;done=true;
+    var s=$('#splash'),wait=Math.max(0,350-(Date.now()-t0));
+    setTimeout(function(){if(s){s.classList.add('out');setTimeout(function(){s.remove();},600);}},wait);
+  }
+  function check(){
+    var gate=$('#gate');
+    if(gate&&!gate.hidden){finish();return;}
+    if(window.__cabinBooted&&(!window.claude||(S.d&&S.d.crew)||(!S.db&&Date.now()-t0>2500)))finish();
+    var keys=Object.keys(SUBS);
+    if(S.d&&keys.every(function(k){return S.d[k];})&&document.body.classList.contains('booting')){document.body.classList.remove('booting');}
+    if(!done||document.body.classList.contains('booting'))setTimeout(check,80);
+  }
+  check();
+  setTimeout(function(){finish();document.body.classList.remove('booting');},8000);
+})();
+
+/* ===== Day and night at the cabin (follows your phone's clock) ===== */
+(function(){
+  var SKY={night:['#0f2420','#203E36','#2f5248'],dawn:['#3b3f63','#b9787a','#f0b58e'],day:['#7fb1cf','#b9d7e6','#e8f1f4'],dusk:['#2b2d52','#8a5a78','#e89a6a']};
+  function part(h){return h>=6&&h<9?'dawn':h>=9&&h<16?'day':h>=16&&h<19?'dusk':'night';}
+  function apply(){
+    var h=new Date().getHours(),p=part(h),root=document.documentElement;
+    root.dataset.day=p;root.classList.toggle('late',h>=23||h<6);
+    var st=$$('#sky stop');SKY[p].forEach(function(c,i){if(st[i])st[i].setAttribute('stop-color',c);});
+    var disc=$('#moonDisc'),shade=$('#moonShade');
+    if(disc){disc.setAttribute('fill',p==='day'?'#fff4c9':p==='night'?'#f7ecc8':'#ffd9a0');disc.setAttribute('r',p==='day'?38:34);}
+    if(shade)shade.setAttribute('opacity',p==='night'?'.18':'0');
+  }
+  apply();setInterval(apply,5*60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)apply();});
+})();
+
+/* ===== Little celebrations for big moments (once per phone) ===== */
+(function(){
+  var seen=lsGet('cc-ms',{})||{};
+  function once(id,ok,title){if(!ok||seen[id])return;seen[id]=Date.now();lsSet('cc-ms',seen);setTimeout(function(){celebrate(title);buzz([12,60,12]);},600);}
+  R.milestones=function(){
+    if(!S.loaded||!S.loaded.gro||!S.loaded.crew)return;
+    var g=list('gro'),pk=list('packing'),picked=Object.keys(S.prof||{}).length;
+    once('crew7',picked>=7,'The whole crew is here!');
+    once('gro',g.length>=5&&g.every(function(x){return x.done;}),'Every grocery is bought!');
+    once('pack',CK.every(function(k){return typeof packDone==='function'&&packDone(k);}),'Everyone is packed and ready!');
+    var days=Math.ceil((new Date(2026,11,18)-new Date())/864e5);
+    once('d1',days===1,'One sleep until the cabin!');
+  };
+  on(['gro','packing','crew'],'milestones');
+})();
+
+/* ===== A tiny tap of feedback when you tick things off (phones that can vibrate) ===== */
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-act]');if(!t||t.disabled)return;
+  if(t.classList.contains('cb')||/Check|Done|Vote|Heart|claim|react|songVote|gameInt/i.test(t.dataset.act))buzz(8);
+},true);
