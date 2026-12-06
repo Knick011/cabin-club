@@ -92,7 +92,7 @@ setInterval(wander,46000);setTimeout(wander,9000);
 
 /* ---- "put the cabin on your home screen" (stand-alone site only) ---- */
 R.install=function(){
-  var el=$('#install');if(!el)return;var so=$('#signOut');if(so)so.hidden=!window.CABIN_STANDALONE;
+  var el=$('#install');if(!el)return;
   var inApp=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
   if(!window.CABIN_STANDALONE||inApp||lsGet('cc-install-off',false)){el.hidden=true;return;}
   el.hidden=false;var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);

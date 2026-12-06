@@ -99,7 +99,7 @@ function rebuildCrew(){
   if(S.me!==prevMe){renderAll();setPresence();}
   if(S.loaded.crew&&S.uid&&!S.readOnly&&!S.ui.entranceShown){
     if(!S.me){S.ui.entranceShown=true;setTimeout(openEntrance,150);}
-    else if(!lsGet('cc-device-ok',false)){S.ui.entranceShown=true;setTimeout(confirmDevice,150);}
+    else if(!lsGet('cc-device-ok',false)&&!window.CABIN_STANDALONE){S.ui.entranceShown=true;setTimeout(confirmDevice,150);}
   }
   changed('me');
 }
@@ -140,7 +140,7 @@ function toast(msg,undo){
 var modalClose=null;
 function openModal(html,onClose){var o=$('#overlay'),m=$('#modal');m.innerHTML='<button class="icon x" data-act="closeModal" aria-label="Close">✕</button>'+html;o.hidden=false;modalClose=onClose||null;setTimeout(function(){var f=m.querySelector('input,select,textarea,button:not(.x)');if(f)f.focus();},50);}
 function closeModal(){$('#overlay').hidden=true;$('#modal').innerHTML='';if(modalClose){var f=modalClose;modalClose=null;f();}}
-function ask(msg,yes){return new Promise(function(res){openModal('<h2>'+esc(msg)+'</h2><p class="fine">You can undo for a few seconds afterwards.</p><div class="row"><button class="btn" id="askY">'+esc(yes||'Yes')+'</button><button class="btn ghost" id="askN">Keep it</button></div>',function(){res(false);});$('#askY').onclick=function(){modalClose=null;closeModal();res(true);};$('#askN').onclick=function(){closeModal();};});}
+function ask(msg,yes,note,no){return new Promise(function(res){openModal('<h2>'+esc(msg)+'</h2><p class="fine">'+esc(note==null?'You can undo for a few seconds afterwards.':note)+'</p><div class="row"><button class="btn" id="askY">'+esc(yes||'Yes')+'</button><button class="btn ghost" id="askN">'+esc(no||'Keep it')+'</button></div>',function(){res(false);});$('#askY').onclick=function(){modalClose=null;closeModal();res(true);};$('#askN').onclick=function(){closeModal();};});}
 function status(msg){var s=$('#statusLine');s.textContent=msg||'';s.hidden=!msg;}
 
 /* ---- effects ---- */
@@ -242,16 +242,17 @@ function tickCountdown(){
 function openEntrance(){
   if(!S.uid){toast('Sign in to claude.ai to claim your critter.');return;}
   var taken=S.claim;
-  openModal('<div class="entrance"><img src="img/cabin.png" alt="" width="70"><h2>Welcome to camp! Who just arrived?</h2><p>Pick your own critter. It gets linked to your claude.ai account, so nobody else can sign in as you.</p><div class="grid">'+
+  openModal('<div class="entrance"><img src="img/cabin.png" alt="" width="70"><h2>Welcome to camp! Who just arrived?</h2><p>'+(window.CABIN_STANDALONE?'Tap your own critter. Once you pick, it\u2019s locked to this phone.':'Pick your own critter. It gets linked to your claude.ai account, so nobody else can sign in as you.')+'</p><div class="grid">'+
     CREW.map(function(c){var t=S.prof[c.k]&&S.prof[c.k].id!==S.uid;return '<button data-act="claim" data-k="'+c.k+'"'+(t?' disabled':'')+'>'+av(c.k)+'<br>'+esc(c.name)+'<small>'+(t?'already here':esc(prof(c.k).nick))+'</small></button>';}).join('')+
-    '</div><p class="fine">Picked the wrong one? Ask Nihith (the cabin owner) to release it.</p></div>');
+    '</div><p class="fine">Picked the wrong one? Ask Nihith to fix it.</p></div>');
 }
 function confirmDevice(){
   openModal('<div class="entrance"><h2>Welcome to the cabin!</h2><p>On this account you\u2019re checked in as:</p><div style="margin:12px 0">'+av(S.me,'idle').replace('class="av ','style="--s:120px" class="av ')+'</div><h2>'+esc(nm(S.me))+'</h2><div class="row" style="justify-content:center;margin-top:12px"><button class="btn" data-act="deviceYes">Yes, that\u2019s me</button><button class="btn ghost" data-act="switchMe">Not me, switch</button></div></div>',function(){lsSet('cc-device-ok',true);});
 }
 ACT.deviceYes=function(){lsSet('cc-device-ok',true);closeModal();};
-function claim(k){
-  if(typeof ADMIN_CHAR!=='undefined'&&k===ADMIN_CHAR&&!deviceOK()){askAdminPassword(function(){claim(k);});return;}
+function claim(k,sure){
+  if(typeof ADMIN_CHAR!=='undefined'&&k===ADMIN_CHAR&&!deviceOK()){askAdminPassword(function(){claim(k,true);});return;}
+  if(window.CABIN_STANDALONE&&!sure&&k!==ADMIN_CHAR){ask('You\u2019re '+nm(k)+'?','Yes, I\u2019m '+nm(k),'Your critter is locked to this phone once you pick it.','Go back').then(function(y){if(y)claim(k,true);else openEntrance();});return;}
   if(!ready2write()||!S.uid)return;
   if(S.prof[k]&&S.prof[k].id!==S.uid){toast(nm(k)+' is already here!');return;}
   var old=S.prof[S.me]||{};

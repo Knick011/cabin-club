@@ -1,20 +1,17 @@
 -- =====================================================================
--- The Cabin Club: Supabase setup. Paste ALL of this into
--- Supabase > SQL Editor > New query, edit the emails in STEP 1, and Run.
--- Safe to run again later (it won't duplicate anything).
+-- The Cabin Club: Supabase setup (open-link version)
+-- Friends just open the link and pick who they are. No logins, no emails.
+-- Each phone gets a silent anonymous sign-in; a critter is locked to it.
+-- Nihith's critter and the Settings link are protected by a password
+-- that is checked here on the server (it starts as password123!).
+--
+-- BEFORE running: Supabase > Authentication > Sign In / Providers >
+--   turn ON "Allow anonymous sign-ins" and Save.
+-- Then paste ALL of this into SQL Editor > New query and click Run.
+-- Safe to run again: it never duplicates or wipes anything.
 -- =====================================================================
 
--- STEP 1: the owner (you). Put your own email here. Friends join with a cabin code
--- instead (see 02-cabin-code.sql), so their emails are never needed.
-create table if not exists public.members(
-  email text primary key,
-  role  text not null default 'member' check (role in ('owner','member'))
-);
-insert into public.members(email, role) values
-  ('YOUR-EMAIL@example.com', 'owner')
-on conflict (email) do update set role = excluded.role;
-
--- STEP 2: the shared cabin notebook (one row per note, item, vote...)
+-- the shared cabin notebook (one row per note, item, vote...)
 create table if not exists public.docs(
   path       text primary key,
   coll       text not null,
@@ -24,22 +21,59 @@ create table if not exists public.docs(
 );
 create index if not exists docs_coll_idx on public.docs(coll);
 alter table public.docs replica identity full;
+-- one critter per person: the same critter can't be picked twice
+create unique index if not exists docs_one_critter on public.docs ((data->>'char')) where coll = 'crew';
+
+-- Nihith (admin): phones that entered the password
+create table if not exists public.admins(uid uuid primary key, added_at timestamptz not null default now());
+create table if not exists public.admin_secret(id int primary key default 1 check (id = 1), pw_hash text not null);
+alter table public.admins enable row level security;        -- no policies: never readable through the API
+alter table public.admin_secret enable row level security;  -- no policies: never readable through the API
+insert into public.admin_secret(id, pw_hash) values (1, encode(sha256(convert_to('password123!', 'UTF8')), 'hex'))
+on conflict (id) do nothing;   -- keeps your password if you've changed it
 
 create or replace function public.is_member() returns boolean
-language sql stable security definer set search_path = public as $$
-  select exists(select 1 from public.members where lower(email) = lower(auth.jwt()->>'email'));
-$$;
+language sql stable security definer set search_path = public as $$ select auth.uid() is not null $$;
 create or replace function public.is_owner() returns boolean
+language sql stable security definer set search_path = public as $$ select exists(select 1 from public.admins where uid = auth.uid()) $$;
+create or replace function public.my_role() returns text
 language sql stable security definer set search_path = public as $$
-  select exists(select 1 from public.members where lower(email) = lower(auth.jwt()->>'email') and role = 'owner');
-$$;
+  select case when public.is_owner() then 'owner' when auth.uid() is not null then 'member' else null end $$;
 
-alter table public.members enable row level security;
-alter table public.docs    enable row level security;
+create or replace function public.become_admin(pw text) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then return false; end if;
+  if encode(sha256(convert_to(pw, 'UTF8')), 'hex') = (select pw_hash from public.admin_secret where id = 1) then
+    insert into public.admins(uid) values (auth.uid()) on conflict do nothing;
+    return true;
+  end if;
+  return false;
+end $$;
+create or replace function public.set_admin_password(new_pw text) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_owner() or length(new_pw) < 6 then return false; end if;
+  update public.admin_secret set pw_hash = encode(sha256(convert_to(new_pw, 'UTF8')), 'hex') where id = 1;
+  return true;
+end $$;
 
-drop policy if exists members_read on public.members;
-create policy members_read on public.members for select using (public.is_member());
+-- move your critter to another phone with a one-time link (made from your own field guide)
+create or replace function public.move_critter(p_char text, p_token text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare old_path text;
+begin
+  if auth.uid() is null or coalesce(p_token, '') = '' then return false; end if;
+  if exists(select 1 from public.docs where path = 'crew/' || auth.uid()::text) then return false; end if;
+  select path into old_path from public.docs
+   where coll = 'crew' and data->>'char' = p_char and data->>'moveToken' = p_token;
+  if old_path is null then return false; end if;
+  update public.docs set path = 'crew/' || auth.uid()::text, data = data - 'moveToken', updated_at = now()
+   where path = old_path;
+  return true;
+end $$;
 
+alter table public.docs enable row level security;
 drop policy if exists docs_read  on public.docs;
 drop policy if exists docs_write on public.docs;
 drop policy if exists docs_edit  on public.docs;
@@ -47,20 +81,26 @@ drop policy if exists docs_del   on public.docs;
 create policy docs_read on public.docs for select using (public.is_member());
 create policy docs_write on public.docs for insert with check (
   public.is_member()
-  and (coll <> 'crew'  or path = 'crew/' || auth.uid()::text or public.is_owner())
+  and (coll <> 'crew'  or public.is_owner() or (path = 'crew/' || auth.uid()::text and data->>'char' <> 'nihith'))
   and (coll <> 'admin' or public.is_owner()));
 create policy docs_edit on public.docs for update using (
-  public.is_member()
-  and (coll <> 'crew'  or path = 'crew/' || auth.uid()::text or public.is_owner())
-  and (coll <> 'admin' or public.is_owner()))
+  public.is_member() and (coll <> 'crew' or path = 'crew/' || auth.uid()::text or public.is_owner()) and (coll <> 'admin' or public.is_owner()))
   with check (
-  public.is_member()
-  and (coll <> 'crew'  or path = 'crew/' || auth.uid()::text or public.is_owner())
-  and (coll <> 'admin' or public.is_owner()));
+  public.is_member() and (coll <> 'crew' or path = 'crew/' || auth.uid()::text or public.is_owner()) and (coll <> 'admin' or public.is_owner()));
 create policy docs_del on public.docs for delete using (
-  public.is_member()
-  and (coll <> 'crew'  or path = 'crew/' || auth.uid()::text or public.is_owner())
-  and (coll <> 'admin' or public.is_owner()));
+  public.is_member() and (coll <> 'crew' or public.is_owner()) and (coll <> 'admin' or public.is_owner()));
+
+-- nobody but Nihith can swap their critter after picking it
+create or replace function public.lock_critter() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if old.coll = 'crew' and (new.data->>'char') is distinct from (old.data->>'char') and not public.is_owner() then
+    raise exception 'critters are locked once picked';
+  end if;
+  return new;
+end $$;
+drop trigger if exists docs_lock_critter on public.docs;
+create trigger docs_lock_critter before update on public.docs for each row execute function public.lock_critter();
 
 -- deep-merge helper so two people voting at once never overwrite each other
 create or replace function public.jsonb_deep_merge(a jsonb, b jsonb) returns jsonb
@@ -77,23 +117,21 @@ begin
   end loop;
   return r;
 end $$;
-
 create or replace function public.merge_doc(p_path text, p_patch jsonb) returns void
 language plpgsql security invoker set search_path = public as $$
 begin
-  update public.docs set data = public.jsonb_deep_merge(data, p_patch), updated_at = now(), updated_by = auth.uid()
-   where path = p_path;
+  update public.docs set data = public.jsonb_deep_merge(data, p_patch), updated_at = now(), updated_by = auth.uid() where path = p_path;
   if not found then raise exception 'missing document %', p_path using errcode = 'P0002'; end if;
 end $$;
 
--- live updates
-do $$ begin
-  alter publication supabase_realtime add table public.docs;
-exception when duplicate_object then null; end $$;
+grant execute on function public.become_admin(text), public.set_admin_password(text), public.move_critter(text, text),
+  public.my_role(), public.merge_doc(text, jsonb) to authenticated;
 
--- STEP 3: private photo storage (only crew members can see or add photos)
-insert into storage.buckets (id, name, public) values ('photos', 'photos', false)
-on conflict (id) do nothing;
+-- live updates
+do $$ begin alter publication supabase_realtime add table public.docs; exception when duplicate_object then null; end $$;
+
+-- private photo storage (only people with the link who opened the cabin)
+insert into storage.buckets (id, name, public) values ('photos', 'photos', false) on conflict (id) do nothing;
 drop policy if exists cabin_photos_read on storage.objects;
 drop policy if exists cabin_photos_add  on storage.objects;
 drop policy if exists cabin_photos_del  on storage.objects;
@@ -101,7 +139,7 @@ create policy cabin_photos_read on storage.objects for select using (bucket_id =
 create policy cabin_photos_add  on storage.objects for insert with check (bucket_id = 'photos' and public.is_member());
 create policy cabin_photos_del  on storage.objects for delete using (bucket_id = 'photos' and public.is_member());
 
--- STEP 4: starter content (cars, groceries, itinerary, meals, songs, games, packing)
+-- starter content (cars, groceries, itinerary, meals, songs, games, packing)
 insert into public.docs(path,coll,data) values
 ('cars/c1','cars',$j${"name": "The Woodland Express", "capacity": 5, "start": "Hamilton (near McMaster)", "color": "#B67555", "enabled": true, "driver": "", "pickup": "", "depart": "", "arrive": "", "luggage": "", "groceries": "", "navlink": ""}$j$::jsonb),
 ('cars/c2','cars',$j${"name": "The Snack Mobile", "capacity": 5, "start": "Mississauga (near Square One)", "color": "#527766", "enabled": true, "driver": "", "pickup": "", "depart": "", "arrive": "", "luggage": "", "groceries": "", "navlink": ""}$j$::jsonb),

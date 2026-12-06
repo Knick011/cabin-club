@@ -1,37 +1,27 @@
-# Setting up The Cabin Club (about 10 minutes, all free)
+# Setting up The Cabin Club (about 5 minutes, all free)
 
-## 1. Supabase (the shared database)
-1. Go to https://supabase.com, sign up, and create a **New project** (any name, e.g. `cabin-club`; pick a region near Toronto; save the database password somewhere).
-2. Open **SQL Editor > New query**. Paste everything from `supabase/setup.sql`.
-   **Edit STEP 1 first**: put your own email as `owner`. Click **Run**.
-3. New query again: paste `supabase/02-cabin-code.sql`, change `YOUR-CABIN-CODE` to a secret code, click **Run**.
-   Friends join with that code, so their emails are never needed.
-4. Open **Authentication > Sign In / Providers > Email** and turn **off** "Confirm email". Save.
-   (Friends make a login with just a name + password, so no emails are sent.)
-5. Open **Project Settings > API** (or **Data API**). Copy the **Project URL** and the **anon public** key.
+Friends just open the link and tap who they are. No logins, no emails, no passwords.
+Each phone is remembered automatically, and a critter is locked to the phone that picked it.
+Only Nihith's critter (and the Settings link) needs a password, checked on the server.
+
+## 1. Supabase
+1. **Authentication > Sign In / Providers**: turn ON **Allow anonymous sign-ins**, then Save.
+2. **SQL Editor > New query**: paste everything from `supabase/setup.sql` and click **Run**.
+   (Safe to run again any time. It never wipes anything.)
+3. **Project Settings > API** (or **Data API**): copy the **Project URL** and the **anon public** key.
 
 ## 2. Connect the site
-Open `js/config.js` and paste the two values:
-```js
-window.CABIN_CONFIG = {
-  supabaseUrl: 'https://xxxx.supabase.co',
-  supabaseAnonKey: 'eyJ...'
-};
-```
-Both are safe to publish. The database rules from step 1 decide who can see anything.
+Put the two values into `js/config.js`. Both are safe to publish.
 
 ## 3. GitHub Pages
-In the GitHub repo: **Settings > Pages > Build and deployment > Deploy from a branch**, choose `main` and `/ (root)`, then Save.
-After a minute the site is live at `https://<your-username>.github.io/cabin-club/`.
-
-## 4. Invite the crew
-Send everyone the link and the cabin code. First time: tap **"First time? Make a login"**, type a name
-(e.g. `abby`), make a password, enter the cabin code, then pick your critter. To make it an app: iPhone, Safari > Share > **Add to Home Screen**; Android, Chrome menu > **Install app**.
+Repo **Settings > Pages > Deploy from a branch > main > / (root) > Save**.
+Live at `https://knick011.github.io/cabin-club/` a minute later.
 
 ## Good to know
-- **Adding someone later:** just give them the link and the cabin code.
-- **Changing the cabin code:** run `02-cabin-code.sql` again with a new code. People already inside stay inside.
-- **Someone forgot their password:** Supabase > Authentication > Users > find `name.cabin@example.com` > delete. They make a new login with the same name, then you release their old critter in Settings.
-- **Settings password** (for Nihith's critter and the Settings link): starts as `password123!`. Change it in Settings after the move, since the starting one is easy to guess.
-- **Free plan:** Supabase pauses free projects after a week with no activity. If that happens after the trip, press **Restore** in the Supabase dashboard.
-- **Updating the site:** after changing files, bump `VERSION` in `sw.js` so phones pick up the new version.
+- **Anyone with the link can get in**, so share it only with the crew.
+- **Settings password** starts as `password123!`. Pick Nihith, enter it, then change it in Settings (bottom of the page).
+- **New phone / home-screen app:** in your own field guide tap **"Use me on another phone"** and open that link on the new phone.
+  (On iPhone, the home-screen app counts as a separate phone from Safari, so move your critter into the app this way.)
+- **Picked the wrong critter, or lost your phone?** Nihith opens that critter's field guide and taps **Release this critter**, then you pick again.
+- **Free plan:** Supabase pauses free projects after a week with no activity; press **Restore** in the dashboard if that happens after the trip.
+- **Updating the site:** bump `VERSION` in `sw.js` so phones pick up changes.

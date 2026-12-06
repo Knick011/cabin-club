@@ -4,7 +4,7 @@ var ADMIN_CHAR='nihith';
 SUBS.admin={};
 function adminHash(){var d=list('admin').find(function(x){return x.id==='settings';});return (d&&d.pwHash)||DEFAULT_PW_HASH;}
 function sha256(txt){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(txt)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('');});}
-function deviceOK(){return lsGet('cc-admin-ok','')===adminHash();}
+function deviceOK(){return window.CABIN_STANDALONE?!!S.isOwner:lsGet('cc-admin-ok','')===adminHash();}
 function isAdmin(){return S.me===ADMIN_CHAR&&deviceOK();}
 
 /* password gate when someone picks Nihith (remembered on this device) */
@@ -14,6 +14,11 @@ function askAdminPassword(then){
   S.ui.afterPw=then;
 }
 FORMS.adminPw=function(f){
+  if(window.CABIN_STANDALONE){var b=f.querySelector('button');b.disabled=true;
+    cabinRpc('become_admin',{pw:f.pw.value}).then(function(ok){b.disabled=false;
+      if(!ok){$('#apwErr').textContent='That\u2019s not it. Try again!';f.pw.value='';f.pw.focus();return;}
+      cabinSetOwner(true);S.isOwner=true;var t=S.ui.afterPw;S.ui.afterPw=null;closeModal();toast('Unlocked!');renderAll();if(t)t();
+    },function(){b.disabled=false;$('#apwErr').textContent='Couldn\u2019t check right now. Try again.';});return;}
   sha256(f.pw.value).then(function(h){
     if(h!==adminHash()){$('#apwErr').textContent='That’s not it. Try again!';f.pw.value='';f.pw.focus();buzz&&buzz(30);return;}
     lsSet('cc-admin-ok',h);var t=S.ui.afterPw;S.ui.afterPw=null;closeModal();toast('Unlocked!');if(t)t();
@@ -61,7 +66,7 @@ function openLeaderTools(){
     '<div class="lt-sec"><h3 class="hand-h">Tidy up</h3><div class="lt-grid">'+RESET_ORDER.map(function(k){var r=RESETS[k];return '<div class="lt-item'+(r.big?' big':'')+'"><b>'+esc(r.t)+'</b><span>'+esc(r.d)+'</span><button class="btn sm '+(r.big?'':'ghost')+'" data-act="doReset" data-k="'+k+'">'+(k==='starters'?'Restore':'Reset')+'</button></div>';}).join('')+
     '<div class="lt-item big"><b>Fresh start: everything</b><span>Runs every reset except photos and critters, then restores the starter lists.</span><button class="btn sm" data-act="doReset" data-k="_all">Reset all</button></div></div></div>'+
     '<div class="lt-sec"><h3 class="hand-h">Password</h3>'+(S.isOwner?'<form class="row wrap" data-form="adminNewPw"><input name="pw" type="password" minlength="6" placeholder="New password (6+ characters)" required autocomplete="new-password"><button class="btn sm">Change</button></form>':'<p class="fine">Only the cabin owner’s account can change the password.</p>')+
-    '<button class="btn sm ghost" data-act="forgetDevice" style="margin-top:8px">Lock settings on this device</button></div>');
+    (window.CABIN_STANDALONE?'':'<button class="btn sm ghost" data-act="forgetDevice" style="margin-top:8px">Lock settings on this device</button>')+'</div>');
 }
 ACT.leaderTools=openLeaderTools;
 ACT.doReset=function(t){
@@ -73,7 +78,8 @@ ACT.doReset=function(t){
   else ask(title+'?','Yes, reset').then(function(y){if(y)go();});
 };
 FORMS.confirmReset=function(f){if(f.w.value.trim().toUpperCase()!=='RESET'){toast('Type RESET to confirm.');return;}var g=S.ui.resetGo;S.ui.resetGo=null;if(g)g();};
-FORMS.adminNewPw=function(f){var v=f.pw.value;if(v.length<6){toast('Use at least 6 characters.');return;}sha256(v).then(function(h){return serial('admin/settings',function(){return S.db.doc('admin/settings').set({pwHash:h,ts:Date.now()});}).then(function(){lsSet('cc-admin-ok',h);toast('Password changed. Other devices will need the new one.');f.reset();});}).catch(function(e){wErr(e);});};
+FORMS.adminNewPw=function(f){var v=f.pw.value;if(v.length<6){toast('Use at least 6 characters.');return;}
+  if(window.CABIN_STANDALONE){cabinRpc('set_admin_password',{new_pw:v}).then(function(ok){toast(ok?'Password changed. Other phones will need the new one.':'Couldn\u2019t change it.');if(ok)f.reset();},function(){toast('Couldn\u2019t change it.');});return;}sha256(v).then(function(h){return serial('admin/settings',function(){return S.db.doc('admin/settings').set({pwHash:h,ts:Date.now()});}).then(function(){lsSet('cc-admin-ok',h);toast('Password changed. Other devices will need the new one.');f.reset();});}).catch(function(e){wErr(e);});};
 ACT.forgetDevice=function(){lsSet('cc-admin-ok','');closeModal();toast('Settings locked on this device.');renderAll();};
 
 /* photo downloads (everyone can save one; the leader can zip them all) */

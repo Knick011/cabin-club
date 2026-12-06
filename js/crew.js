@@ -16,7 +16,8 @@ function openGuide(k){
     '<p class="hand">'+esc(p.nick)+'</p>'+(p.snack?'<p class="fine">Favourite snack: '+esc(p.snack)+'</p>':'')+(p.bio?'<p>'+esc(p.bio)+'</p>':'')+
     (!p.claimed?'<p class="fine">'+esc(p.name)+' hasn’t checked in yet. Once they open the cabin and pick this critter, they can dress it up here.</p>':'')+
     (S.isOwner&&doc&&doc.id!==S.uid?'<button class="btn ghost sm" data-act="release" data-k="'+k+'">Release this critter</button>':'')+
-    (doc&&doc.id===S.uid?'<button class="btn ghost sm" data-act="switchMe">Not me? Switch critter</button>':'')+'</div>'+
+    (doc&&doc.id===S.uid&&(!window.CABIN_STANDALONE||S.isOwner)?'<button class="btn ghost sm" data-act="switchMe">Not me? Switch critter</button>':'')+
+    (doc&&doc.id===S.uid&&window.CABIN_STANDALONE?'<button class="btn ghost sm" data-act="moveLink" style="margin-top:6px">Use me on another phone</button>':'')+'</div>'+
     '<div class="right">'+(ed?guideForm(p):'<p class="hand">Field notes</p><p>Status: '+esc(p.status||'(no status yet)')+'</p><p class="fine">Only '+esc(p.name)+' can change this page.</p>')+'</div></div>');
   var big=$('#gPrev');if(big)big.addEventListener('click',function(){S.ui.taps++;if(S.ui.taps>=3){S.ui.taps=0;var a=$('#gPrev .av');a.classList.remove('silly');void a.offsetWidth;a.classList.add('silly');sparks(a,14);}});
 }
@@ -44,6 +45,14 @@ CHG.guideSel=null;
 document.addEventListener('change',function(e){var f=e.target.closest('form[data-form="guide"]');if(f&&(e.target.name==='hat'||e.target.name==='acc')){S.ui.draft[e.target.name]=e.target.value;refreshPreview();}});
 ACT.release=function(t){var k=t.dataset.k,doc=S.prof[k];if(!doc)return;ask('Release '+nm(k)+'’s critter so someone else can claim it?','Release').then(function(y){if(!y)return;serial('crew/'+doc.id,function(){return S.db.doc('crew/'+doc.id).delete();}).then(function(){closeModal();toast(nm(k)+' released.');}).catch(wErr);});};
 ACT.entrance=function(){openEntrance();};
+ACT.moveLink=function(){
+  var tok=Array.from(crypto.getRandomValues(new Uint8Array(9))).map(function(b){return 'abcdefghijkmnpqrstuvwxyz23456789'[b%32];}).join('');
+  updDoc('crew/'+S.uid,{moveToken:tok}).then(function(){
+    var link=location.origin+location.pathname+'?move='+S.me+'.'+tok;
+    openModal('<h2>Use '+esc(nm(S.me))+' on another phone</h2><p>Open this link on the other phone (or in the home-screen app). Your critter moves there, and this browser goes back to the picker.</p><textarea rows="3" readonly style="font-size:14px">'+esc(link)+'</textarea><div class="row" style="margin-top:8px"><button class="btn" id="mvCopy">Copy link</button></div><p class="fine">The link works once. Make a new one any time.</p>');
+    $('#mvCopy').onclick=function(){copyText(link,'Link copied. Open it on your other phone.');};
+  });
+};
 ACT.switchMe=function(){if(!S.uid||!S.me)return;var was=S.me;ask('Leave '+nm(was)+' and pick a different critter?','Switch').then(function(y){if(!y)return;serial('crew/'+S.uid,function(){return S.db.doc('crew/'+S.uid).delete();}).then(function(){S.ui.entranceShown=true;setTimeout(openEntrance,300);}).catch(wErr);});};
 ACT.claim=function(t){claim(t.dataset.k);};
 

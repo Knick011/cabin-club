@@ -20,48 +20,7 @@
   /* ---------- sign-in screen ---------- */
   function gate(html){var g=document.getElementById('gate');if(!g){g=document.createElement('div');g.id='gate';g.className='gate';document.body.appendChild(g);}g.innerHTML='<div class="gate-card"><img src="img/cabin.png" alt="" width="72"><h1>The Cabin Club</h1>'+html+'</div>';g.hidden=false;return g;}
   function hideGate(){var g=document.getElementById('gate');if(g)g.hidden=true;}
-  function toEmail(n){n=String(n||'').trim().toLowerCase();if(n.indexOf('@')>0)return n;var slug=n.replace(/[^a-z0-9]+/g,'.').replace(/^\.+|\.+$/g,'');return slug?slug+'.cabin@example.com':'';}
-  function signInScreen(){
-    return new Promise(function(resolve){
-      var mode='in';
-      function draw(msg){
-        gate('<p>'+(mode==='in'?'Welcome back! Sign in to the cabin.':'First time here? Make a login. No email needed.')+'</p>'+
-          '<form id="gateForm"><input name="name" autocomplete="username" autocapitalize="none" placeholder="Your name (e.g. abby)" required maxlength="40">'+
-          '<input name="pw" type="password" autocomplete="'+(mode==='in'?'current-password':'new-password')+'" placeholder="'+(mode==='in'?'Password':'Make a password (6+ characters)')+'" minlength="6" required>'+
-          (mode==='up'?'<input name="code" autocapitalize="none" autocomplete="off" placeholder="Cabin code (ask Nihith)" required>':'')+
-          '<button class="btn">'+(mode==='in'?'Come inside':'Join the cabin')+'</button></form>'+
-          '<p class="gate-msg">'+(msg||'')+'</p>'+
-          '<button class="gate-swap" id="gateSwap">'+(mode==='in'?'First time? Make a login':'Already have a login? Sign in')+'</button>'+
-          '<p class="fine">Remember your name and password: you’ll use them on any other phone or computer.</p>');
-        document.getElementById('gateSwap').onclick=function(){mode=mode==='in'?'up':'in';draw();};
-        document.getElementById('gateForm').onsubmit=function(e){e.preventDefault();var f=e.target,em=toEmail(f.name.value),pw=f.pw.value,code=f.code?f.code.value:'';
-          if(!em){draw('Type a name with at least one letter or number.');return;}
-          f.querySelector('button').disabled=true;
-          var p=mode==='in'?sb.auth.signInWithPassword({email:em,password:pw}):sb.auth.signUp({email:em,password:pw});
-          p.then(function(r){
-            if(r.error){var m=r.error.message||'';draw(/invalid login/i.test(m)?'That name and password don’t match. First time? Tap “Make a login”.':/registered|exists/i.test(m)?(mode==='up'?'That name is taken. Pick another, or sign in if it’s yours.':m):m);return;}
-            if(!r.data.session){draw('Login made, but “Confirm email” is still on in Supabase. Nihith needs to switch it off.');return;}
-            session=r.data.session;
-            if(mode==='up')return sb.rpc('join_cabin',{code:code}).then(function(){resolve();});
-            resolve();
-          });};
-      }
-      draw();
-    });
-  }
-  function codeScreen(){
-    return new Promise(function(resolve){
-      function draw(msg){
-        gate('<p>One last thing: enter the cabin code to get inside.</p><form id="codeForm"><input name="code" autocapitalize="none" autocomplete="off" placeholder="Cabin code" required><button class="btn">Unlock the cabin</button></form><p class="gate-msg">'+(msg||'')+'</p><button class="gate-swap" id="gateOut">Sign out</button>');
-        document.getElementById('gateOut').onclick=function(){sb.auth.signOut().then(function(){location.reload();});};
-        document.getElementById('codeForm').onsubmit=function(e){e.preventDefault();var b=e.target.querySelector('button');b.disabled=true;
-          sb.rpc('join_cabin',{code:e.target.code.value}).then(function(r){if(r.error){draw(r.error.message);return;}if(r.data===true)resolve();else draw('That code isn’t right. Check with Nihith.');});};
-      }
-      draw();
-    });
-  }
   function role(){return sb.rpc('my_role').then(function(r){if(r.error)throw r.error;return r.data;});}
-  window.cabinSignOut=function(){if(sb)sb.auth.signOut().then(function(){location.reload();});};
 
   /* ---------- start-up ---------- */
   var ready=(function(){
@@ -69,18 +28,21 @@
     return loadScript(SUPA_JS).then(function(){
       sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true}});
       return sb.auth.getSession();
-    }).then(function(r){session=r.data.session;if(!session)return signInScreen();})
-    .then(role).then(function(r){if(r)return r;return codeScreen().then(role);})
+    }).then(function(r){session=r.data.session;if(session)return;
+      return sb.auth.signInAnonymously().then(function(a){if(a.error)throw a.error;session=a.data.session;});})
+    .then(function(){var m=/[?&]move=([a-z]+)\.([A-Za-z0-9]+)/.exec(location.search);if(!m)return;
+      return sb.rpc('move_critter',{p_char:m[1],p_token:m[2]}).then(function(r){try{history.replaceState(null,'',location.pathname+location.hash);}catch(e){}
+        setTimeout(function(){if(typeof toast==='function')toast(r.data?'Your critter moved to this phone!':'That move link didn\u2019t work (already used, or this phone already has a critter).');},1500);});})
+    .then(role)
     .then(function(r){
-      if(!r)throw 'not member';
       owner=r==='owner';hideGate();
       sb.channel('docs-live').on('postgres_changes',{event:'*',schema:'public',table:'docs'},function(pl){
         var row=pl.new&&pl.new.path?pl.new:null,old=pl.old||{};
         if(pl.eventType==='DELETE'){if(old.path){delete cache[old.path];emit(collOf(old.path));}return;}
-        if(row){cache[row.path]=row.data||{};emit(collOf(row.path));}
+        if(row){if(collOf(row.path)==='crew'){refetch('crew');return;}cache[row.path]=row.data||{};emit(collOf(row.path));}
       }).subscribe(function(st){if(st==='SUBSCRIBED'){Object.keys(collReady).forEach(function(c){refetch(c);});}});
       sb.auth.onAuthStateChange(function(ev){if(ev==='SIGNED_OUT')location.reload();});
-    });
+    }).catch(function(e){if(e!=='no config'){var m=(e&&e.message)||String(e);gate('<p>The cabin couldn\u2019t open.</p><p class="fine">'+(/anonymous/i.test(m)?'Anonymous sign-ins are switched off in Supabase (Authentication > Sign In / Providers).':m.replace(/[<>&]/g,''))+'</p><button class="btn" onclick="location.reload()">Try again</button>');}throw e;});
   })();
 
   /* ---------- db: the same small API the app already speaks ---------- */
@@ -168,6 +130,8 @@
   var NS={db:function(){return DB;},user:function(){return USER;},room:function(){return room();},assets:function(){return ASSETS;},downloads:function(){return DOWNLOADS;}};
   window.claude={use:function(name){return ready.then(function(){return NS[name]?NS[name]():null;},function(){return null;});}};
   window.CABIN_STANDALONE=true;
+  window.cabinRpc=function(n,a){return ready.then(function(){return sb.rpc(n,a||{});}).then(function(r){if(r.error)throw r.error;return r.data;});};
+  window.cabinSetOwner=function(v){owner=!!v;};
 
   /* ---------- installable app ---------- */
   if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});
