@@ -2,5 +2,5 @@
    Both are safe to publish: the database's own rules decide who can read or write. */
 window.CABIN_CONFIG = {
   supabaseUrl: 'https://ndvfqzcmpkmutfkbvzie.supabase.co',
-  supabaseAnonKey: 'YOUR_SUPABASE_ANON_KEY'
+  supabaseAnonKey: 'sb_publishable_uvU4MtVdpmwbWM-dEl7zEw_rHTPDH9N'
 };
