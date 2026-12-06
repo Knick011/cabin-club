@@ -58,6 +58,13 @@ begin
   return true;
 end $$;
 
+create or replace function public.leave_admin() returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from public.admins where uid = auth.uid();
+  return true;
+end $$;
+
 -- move your critter to another phone with a one-time link (made from your own field guide)
 create or replace function public.move_critter(p_char text, p_token text) returns boolean
 language plpgsql security definer set search_path = public as $$
@@ -124,7 +131,7 @@ begin
   if not found then raise exception 'missing document %', p_path using errcode = 'P0002'; end if;
 end $$;
 
-grant execute on function public.become_admin(text), public.set_admin_password(text), public.move_critter(text, text),
+grant execute on function public.become_admin(text), public.set_admin_password(text), public.leave_admin(), public.move_critter(text, text),
   public.my_role(), public.merge_doc(text, jsonb) to authenticated;
 
 -- live updates

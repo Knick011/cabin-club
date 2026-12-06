@@ -15,7 +15,8 @@ function openGuide(k){
   openModal('<div class="guide"><div class="left"><div id="gPrev">'+av(k,'idle')+'</div><h2>'+esc(p.name)+'</h2><div class="latin">'+esc(LATIN[p.animal]||'')+'</div>'+
     '<p class="hand">'+esc(p.nick)+'</p>'+(p.snack?'<p class="fine">Favourite snack: '+esc(p.snack)+'</p>':'')+(p.bio?'<p>'+esc(p.bio)+'</p>':'')+
     (!p.claimed?'<p class="fine">'+esc(p.name)+' hasn’t checked in yet. Once they open the cabin and pick this critter, they can dress it up here.</p>':'')+
-    (S.isOwner&&doc&&doc.id!==S.uid?'<button class="btn ghost sm" data-act="release" data-k="'+k+'">Release this critter</button>':'')+
+    (S.isOwner&&doc&&doc.id!==S.uid&&k!=='nihith'?'<button class="btn ghost sm" data-act="release" data-k="'+k+'">Release this critter</button>':'')+
+    (window.CABIN_STANDALONE&&k==='nihith'&&S.isOwner?'<button class="btn ghost sm" data-act="adminLogout">Log out on this device</button>':'')+
     (doc&&doc.id===S.uid&&(!window.CABIN_STANDALONE||S.isOwner)?'<button class="btn ghost sm" data-act="switchMe">Not me? Switch critter</button>':'')+
     (doc&&doc.id===S.uid&&window.CABIN_STANDALONE?'<button class="btn ghost sm" data-act="moveLink" style="margin-top:6px">Use me on another phone</button>':'')+'</div>'+
     '<div class="right">'+(ed?guideForm(p):'<p class="hand">Field notes</p><p>Status: '+esc(p.status||'(no status yet)')+'</p><p class="fine">Only '+esc(p.name)+' can change this page.</p>')+'</div></div>');

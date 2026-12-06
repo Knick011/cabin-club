@@ -95,7 +95,13 @@ function rebuildCrew(){
     best[c.char]=c;
   });
   Object.keys(best).forEach(function(k){S.prof[k]=best[k];S.claim[best[k].id]=k;});
-  var prevMe=S.me;S.me=S.uid?(S.claim[S.uid]||null):null;
+  var prevMe=S.me,mine=S.uid?(S.claim[S.uid]||null):null;
+  if(window.CABIN_STANDALONE){
+    if(mine==='nihith'&&!S.isOwner)mine=null;
+    if(!mine&&S.isOwner)mine='nihith';
+    if(S.isOwner&&best.nihith&&best.nihith.id!=='owner'&&!S.ui.migrating)moveNihithToOwner(best.nihith);
+  }
+  S.me=mine;
   if(S.me!==prevMe){renderAll();setPresence();}
   if(S.loaded.crew&&S.uid&&!S.readOnly&&!S.ui.entranceShown){
     if(!S.me){S.ui.entranceShown=true;setTimeout(openEntrance,150);}
@@ -243,14 +249,25 @@ function openEntrance(){
   if(!S.uid){toast('Sign in to claude.ai to claim your critter.');return;}
   var taken=S.claim;
   openModal('<div class="entrance"><img src="img/cabin.png" alt="" width="70"><h2>Welcome to camp! Who just arrived?</h2><p>'+(window.CABIN_STANDALONE?'Tap your own critter. Once you pick, it\u2019s locked to this phone.':'Pick your own critter. It gets linked to your claude.ai account, so nobody else can sign in as you.')+'</p><div class="grid">'+
-    CREW.map(function(c){var t=S.prof[c.k]&&S.prof[c.k].id!==S.uid;return '<button data-act="claim" data-k="'+c.k+'"'+(t?' disabled':'')+'>'+av(c.k)+'<br>'+esc(c.name)+'<small>'+(t?'already here':esc(prof(c.k).nick))+'</small></button>';}).join('')+
+    CREW.map(function(c){var t=S.prof[c.k]&&S.prof[c.k].id!==S.uid&&!(window.CABIN_STANDALONE&&c.k==='nihith');return '<button data-act="claim" data-k="'+c.k+'"'+(t?' disabled':'')+'>'+av(c.k)+'<br>'+esc(c.name)+'<small>'+(t?'already here':esc(prof(c.k).nick))+'</small></button>';}).join('')+
     '</div><p class="fine">Picked the wrong one? Ask Nihith to fix it.</p></div>');
 }
 function confirmDevice(){
   openModal('<div class="entrance"><h2>Welcome to the cabin!</h2><p>On this account you\u2019re checked in as:</p><div style="margin:12px 0">'+av(S.me,'idle').replace('class="av ','style="--s:120px" class="av ')+'</div><h2>'+esc(nm(S.me))+'</h2><div class="row" style="justify-content:center;margin-top:12px"><button class="btn" data-act="deviceYes">Yes, that\u2019s me</button><button class="btn ghost" data-act="switchMe">Not me, switch</button></div></div>',function(){lsSet('cc-device-ok',true);});
 }
 ACT.deviceYes=function(){lsSet('cc-device-ok',true);closeModal();};
+function moveNihithToOwner(doc){
+  S.ui.migrating=true;var d=Object.assign({},doc);delete d.id;
+  S.db.doc('crew/'+doc.id).delete().then(function(){return S.db.doc('crew/owner').set(d);}).catch(function(e){console.warn(e);}).then(function(){S.ui.migrating=false;});
+}
+function adminTakeNihith(){
+  var doc=S.prof.nihith;
+  var go=doc?(doc.id==='owner'?Promise.resolve():(S.ui.migrating=true,S.db.doc('crew/'+doc.id).delete().then(function(){var d=Object.assign({},doc);delete d.id;return S.db.doc('crew/owner').set(d);}).then(function(){S.ui.migrating=false;})))
+    :S.db.doc('crew/owner').set({char:'nihith',since:Date.now(),animal:prof('nihith').animal,nick:prof('nihith').nick,scarf:prof('nihith').scarf,hat:'none',acc:'none',status:'',snack:'',bio:''});
+  go.then(function(){rebuildCrew();renderAll();closeModal();toast('Welcome back, Nihith!');},function(e){S.ui.migrating=false;wErr(e);});
+}
 function claim(k,sure){
+  if(window.CABIN_STANDALONE&&k==='nihith'&&deviceOK()){adminTakeNihith();return;}
   if(typeof ADMIN_CHAR!=='undefined'&&k===ADMIN_CHAR&&!deviceOK()){askAdminPassword(function(){claim(k,true);});return;}
   if(window.CABIN_STANDALONE&&!sure&&k!==ADMIN_CHAR){ask('You\u2019re '+nm(k)+'?','Yes, I\u2019m '+nm(k),'Your critter is locked to this phone once you pick it.','Go back').then(function(y){if(y)claim(k,true);else openEntrance();});return;}
   if(!ready2write()||!S.uid)return;
@@ -263,7 +280,7 @@ function setPresence(){if(S.room&&S.me)S.room.presence({k:S.me}).catch(function(
 function initRoom(room){
   S.room=room;setPresence();
   room.onPeers(function(ch){
-    var set=new Set();ch.peers.forEach(function(p){var k=(p.by&&S.claim[p.by])||(p.presence&&typeof p.presence.k==='string'&&CREW_BY[p.presence.k]&&!p.by?p.presence.k:null);if(k)set.add(k);});
+    var set=new Set();ch.peers.forEach(function(p){var k=(p.by&&S.claim[p.by])||(window.CABIN_STANDALONE&&p.presence&&p.presence.k==='nihith'?'nihith':null)||(p.presence&&typeof p.presence.k==='string'&&CREW_BY[p.presence.k]&&!p.by?p.presence.k:null);if(k)set.add(k);});
     var same=set.size===S.online.size&&Array.from(set).every(function(k){return S.online.has(k);});
     if(!same){S.online=set;changed('online');}
   },function(){});

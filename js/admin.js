@@ -66,7 +66,7 @@ function openLeaderTools(){
     '<div class="lt-sec"><h3 class="hand-h">Tidy up</h3><div class="lt-grid">'+RESET_ORDER.map(function(k){var r=RESETS[k];return '<div class="lt-item'+(r.big?' big':'')+'"><b>'+esc(r.t)+'</b><span>'+esc(r.d)+'</span><button class="btn sm '+(r.big?'':'ghost')+'" data-act="doReset" data-k="'+k+'">'+(k==='starters'?'Restore':'Reset')+'</button></div>';}).join('')+
     '<div class="lt-item big"><b>Fresh start: everything</b><span>Runs every reset except photos and critters, then restores the starter lists.</span><button class="btn sm" data-act="doReset" data-k="_all">Reset all</button></div></div></div>'+
     '<div class="lt-sec"><h3 class="hand-h">Password</h3>'+(S.isOwner?'<form class="row wrap" data-form="adminNewPw"><input name="pw" type="password" minlength="6" placeholder="New password (6+ characters)" required autocomplete="new-password"><button class="btn sm">Change</button></form>':'<p class="fine">Only the cabin owner’s account can change the password.</p>')+
-    (window.CABIN_STANDALONE?'':'<button class="btn sm ghost" data-act="forgetDevice" style="margin-top:8px">Lock settings on this device</button>')+'</div>');
+    (window.CABIN_STANDALONE?'<button class="btn sm ghost" data-act="adminLogout" style="margin-top:8px">Log out of Nihith on this device</button>':'<button class="btn sm ghost" data-act="forgetDevice" style="margin-top:8px">Lock settings on this device</button>')+'</div>');
 }
 ACT.leaderTools=openLeaderTools;
 ACT.doReset=function(t){
@@ -106,7 +106,15 @@ R.leader=function(){
   var el=$('#leaderCard');if(!el)return;
   if(S.me===ADMIN_CHAR&&!deviceOK()){el.hidden=false;paint(el,'<button class="set-link" data-act="unlockLeader">Settings</button>');return;}
   el.hidden=!isAdmin();if(el.hidden)return;
-  paint(el,'<button class="set-link" data-act="leaderTools">Settings</button>');
+  paint(el,'<button class="set-link" data-act="leaderTools">Settings</button>'+(window.CABIN_STANDALONE?'<button class="set-link" data-act="adminLogout">Log out</button>':''));
 };
 on(['me','crew','admin'],'leader');
 ACT.unlockLeader=function(){askAdminPassword(function(){renderAll();openLeaderTools();});};
+
+/* Nihith can log out on a device and log back in anywhere with the password */
+ACT.adminLogout=function(){
+  ask('Log out of Nihith on this device?','Log out','You can log back in any time by tapping Nihith and entering the password.','Stay logged in').then(function(y){
+    if(!y)return;
+    cabinRpc('leave_admin').then(function(){cabinSetOwner(false);S.isOwner=false;rebuildCrew();renderAll();toast('Logged out.');setTimeout(openEntrance,300);},function(){toast('Couldn\u2019t log out right now. Try again.');});
+  });
+};

@@ -22,6 +22,7 @@ Live at `https://knick011.github.io/cabin-club/` a minute later.
 - **Settings password** starts as `password123!`. Pick Nihith, enter it, then change it in Settings (bottom of the page).
 - **New phone / home-screen app:** in your own field guide tap **"Use me on another phone"** and open that link on the new phone.
   (On iPhone, the home-screen app counts as a separate phone from Safari, so move your critter into the app this way.)
+- **Nihith on other devices:** tap Nihith and enter the password on any phone or computer. Log out from Settings or Nihith's card.
 - **Picked the wrong critter, or lost your phone?** Nihith opens that critter's field guide and taps **Release this critter**, then you pick again.
 - **Free plan:** Supabase pauses free projects after a week with no activity; press **Restore** in the dashboard if that happens after the trip.
 - **Updating the site:** bump `VERSION` in `sw.js` so phones pick up changes.
