@@ -133,7 +133,7 @@ function hatSvg(p){
 function scarfSvg(p){var c=esc(p.scarf);return '<svg class="scarf" viewBox="0 0 100 100" aria-hidden="true"><path d="M23 70Q50 84 77 70L79 80Q50 95 21 80Z" fill="'+c+'" stroke="#00000038" stroke-width="1"/><path d="M27 75Q50 86 73 75" stroke="#ffffff70" stroke-width="1.6" fill="none" stroke-dasharray="1.8 2.6"/><path d="M62 81l-4 16h9l2-16z" fill="'+c+'" stroke="#00000038" stroke-width="1"/><path d="M59 89h8.6M58 93h8.8" stroke="#ffffff70" stroke-width="1.4"/><path d="M58.5 97v2.5M61 97v2.5M63.5 97v2.5M66 97v2.5" stroke="'+c+'" stroke-width="1.2" stroke-linecap="round"/><circle cx="65" cy="81" r="4.6" fill="'+c+'" stroke="#00000038" stroke-width="1"/></svg>';}
 function bodySvg(p){var f=FUR[p.animal]||'#B8B6C4',b=BELLY[p.animal];return '<svg class="body" viewBox="0 0 100 100" aria-hidden="true"><path d="M17 100C17 80 31 70 50 70S83 80 83 100Z" fill="'+f+'"/>'+(b?'<path d="M37 100C37 86 43 78 50 78S63 86 63 100Z" fill="'+b+'" opacity=".9"/>':'')+'<path d="M17 100C17 80 31 70 50 70S83 80 83 100" fill="none" stroke="#00000022" stroke-width="1.2"/>'+'</svg>';}
 function av(k,cls){
-  if(!CREW_BY[k])return '<span class="av '+(cls||'')+'"><span class="bust"><img class="head" src="img/mouse.png" alt=""></span></span>';
+  if(!CREW_BY[k])return '<span class="av guest '+(cls||'')+'" title="Pick your critter"><span class="paw" aria-hidden="true">\ud83d\udc3e</span></span>';
   var p=prof(k);
   return '<span class="av an-'+p.animal+' '+(cls||'')+'" data-ch="'+k+'" title="'+esc(p.name)+'"><span class="bust">'+bodySvg(p)+'<img class="head" src="img/'+p.animal+'.png" alt="'+esc(p.name)+' the '+esc(ANIMALS[p.animal])+'" draggable="false">'+scarfSvg(p)+hatSvg(p)+'</span>'+(p.acc!=='none'?'<img class="acc" src="img/'+p.acc+'.png" alt="">':'')+(S.online.has(k)?'<i class="on" title="Online now"></i>':'')+'</span>';
 }
@@ -323,7 +323,7 @@ function readiness(){
 }
 R.ready=function(){
   var r=readiness(),done=r.filter(function(x){return x.d;}).length,frac=done/r.length,all=done===r.length;
-  var walker=S.me||'nihith';
+  var walker=S.me||'';
   paint('ready','<h2>Are We Ready?</h2><div class="fine">'+done+' of '+r.length+' camp jobs done. The little critter walks closer to the cabin with each one.</div>'+
     '<div class="trail" id="readyTrail"><svg viewBox="0 0 600 110" preserveAspectRatio="none"><path id="rtPath" d="M10 80 C120 20 200 100 300 60 S470 20 540 50" fill="none" stroke="#7d5a40" stroke-width="5" stroke-dasharray="2 12" stroke-linecap="round"/><path d="M10 80 C120 20 200 100 300 60 S470 20 540 50" fill="none" stroke="#527766" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="'+(frac*100)+' 100"/></svg><img class="home" src="img/cabin.png" alt="Cabin"><span class="walker">'+av(walker,'idle')+'</span></div>'+
     '<ul class="todo-list">'+r.map(function(x){return '<li class="'+(x.d?'done':'')+'"><a href="#'+x.go+'" style="color:inherit;text-decoration:none">'+esc(x.t)+'</a></li>';}).join('')+'</ul>'+
@@ -348,3 +348,5 @@ R.meChip=function(){
   else el.innerHTML='';
 };
 on(['crew','me','online'],'meChip');
+
+ACT.pickMe=function(){openEntrance();};

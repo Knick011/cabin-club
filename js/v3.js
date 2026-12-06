@@ -85,7 +85,7 @@ function closeSheet(){var s=$('#moreSheet');if(s&&!s.hidden){s.classList.remove(
 ACT.moreSheet=function(){var s=$('#moreSheet');s.hidden=false;void s.offsetWidth;s.classList.add('open');buzz(8);};
 R.bnav=function(){
   var t=S.tab,inMain=MAIN_TABS.indexOf(t)>=0;
-  $$('.bnav .bn').forEach(function(b){var on=b.classList.contains('more')?!inMain:b.dataset.tab===t;b.classList.toggle('on',on);var me=b.querySelector('.me');me.innerHTML=on?av(S.me||'nihith'):'';});
+  $$('.bnav .bn').forEach(function(b){var on=b.classList.contains('more')?!inMain:b.dataset.tab===t;b.classList.toggle('on',on);var me=b.querySelector('.me');me.innerHTML=on?av(S.me||''):'';});
   var mb=$('.bnav .more .badge');if(mb){var n=TABS.filter(function(x){return MAIN_TABS.indexOf(x)<0;}).map(function(x){var e=$('.tabtag[data-tab="'+x+'"] .badge');return e&&e.textContent&&!e.classList.contains('soft')&&!e.classList.contains('ok');}).filter(Boolean).length;mb.textContent=n?'!':'';}
 };
 on(['me','crew'],'bnav');

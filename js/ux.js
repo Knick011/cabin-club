@@ -18,7 +18,7 @@ function goTab(tab,focusSel){
 }
 function movePerch(hop){
   var p=$('#perch'),t=$('.tabtag.on');if(!p||!t)return;
-  p.innerHTML=av(S.me||'nihith');
+  p.innerHTML=av(S.me||'');
   p.style.left=(t.offsetLeft+t.offsetWidth/2)+'px';
   if(hop){p.classList.remove('hop');void p.offsetWidth;p.classList.add('hop');}
 }

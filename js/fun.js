@@ -163,9 +163,10 @@ function ceremony(){
 function packItems(k){var d=list('packing').find(function(x){return x.id===k;});var m=(d&&d.items)||{};return Object.keys(m).filter(function(id){return m[id]&&m[id].text;}).map(function(id){return Object.assign({id:id},m[id]);}).sort(function(a,b){return (a.o||0)-(b.o||0);});}
 function packDone(k){var it=packItems(k);return it.length>0&&it.every(function(x){return x.done;});}
 R.bags=function(){
-  var sel=S.ui.bagK||S.me||'nihith';
+  var sel=S.ui.bagK||S.me||'';
   paint('bagTags',CREW.map(function(c){var it=packItems(c.k),d=it.filter(function(x){return x.done;}).length,pc=it.length?Math.round(d/it.length*100):0;
     return '<button class="lugtag'+(sel===c.k?' sel':'')+'" style="--r:'+rot(c.k,3)+'" data-act="pickBag" data-k="'+c.k+'">'+av(c.k)+'<b>'+esc(c.name)+'</b><span class="pct">'+pc+'% packed</span>'+(packDone(c.k)?'<span class="ready">Packed and Ready!</span>':'')+'</button>';}).join(''));
+  if(!sel){paint('myBag','<div class="bag-inner"><p class="hand">Tap a luggage tag to peek inside a bag.</p>'+(S.me?'':'<button class="btn sm" data-act="pickMe">Pick your critter</button>')+'</div>');return;}
   var it=packItems(sel),ed=canEditChar(sel),done=packDone(sel);
   paint('myBag','<div class="bag-inner"><h3>'+av(sel)+esc(nm(sel))+'’s bag</h3>'+(it.length?it.map(function(x){return '<div class="pitem'+(x.done?' done':'')+'"><button class="cb" data-act="packCheck" data-k="'+sel+'" data-id="'+x.id+'" '+(ed?'':'disabled')+' aria-label="Packed '+esc(x.text)+'">'+CB+'</button><span class="tx">'+esc(x.text)+'</span>'+(ed?'<button class="icon" data-act="packDel" data-k="'+sel+'" data-id="'+x.id+'" aria-label="Remove">✕</button>':'<span></span>')+'</div>';}).join(''):'<p class="hand">This bag is empty.</p>')+
     (ed?'<form class="row" data-form="packAdd" data-k="'+sel+'" style="margin-top:8px"><input name="text" placeholder="Add something to pack" maxlength="60" required><button class="btn sm">Add</button></form>':'<p class="fine">Only '+esc(nm(sel))+' can tick their own bag.</p>')+

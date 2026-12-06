@@ -971,3 +971,5 @@ body:not([data-tab=home]) .hero{background:linear-gradient(#0f2420,#203E36)}
 .lt-rqi{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#fff6dc;border:2px solid #e3c98a;border-radius:12px;padding:8px}
 .lt-rqi .av{--s:34px;flex:none}.lt-rqi>div:nth-child(2){flex:1;min-width:150px}.lt-rqi b{display:block;font-size:14px}
 .set-dot{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:9px;background:#c0563c;color:#fff;font-size:11px;font-weight:700;padding:0 5px;margin-left:2px}
+.av.guest{display:inline-grid;place-items:center;border-radius:50%;background:#f3e8d2;border:2px dashed #c9b28a}
+.av.guest .paw{font-size:calc(var(--s) * .45);line-height:1;filter:saturate(.6)}

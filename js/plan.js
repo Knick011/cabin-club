@@ -75,7 +75,7 @@ R.trail=function(){
   var all=list('itin'),done=all.filter(function(x){return x.done;}).length,frac=all.length?done/all.length:0;
   var stops=[['car','Pick-ups'],['cabin','Cabin'],['hotpot','Hot pot'],['fire','Bonfire'],['mountain','Blue Mountain'],['house','Home']];
   paint('trail','<svg viewBox="0 0 1000 150" preserveAspectRatio="none"><path id="tmPath" d="M40 110 C160 30 260 130 380 80 S600 20 700 70 S880 130 960 60" fill="none" stroke="#9c7350" stroke-width="4" stroke-dasharray="3 12" stroke-linecap="round"/><path d="M40 110 C160 30 260 130 380 80 S600 20 700 70 S880 130 960 60" fill="none" stroke="#E7C88E" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="'+(frac*100)+' 100" opacity=".9"/></svg>'+
-    stops.map(function(s,i){return '<img class="ic" data-i="'+i+'" src="img/'+s[0]+'.png" alt="'+s[1]+'" title="'+s[1]+'">';}).join('')+'<span class="tok">'+av(S.me||'nihith','idle')+'</span>');
+    stops.map(function(s,i){return '<img class="ic" data-i="'+i+'" src="img/'+s[0]+'.png" alt="'+s[1]+'" title="'+s[1]+'">';}).join('')+'<span class="tok">'+av(S.me||'','idle')+'</span>');
   var p=$('#tmPath');if(!p||!p.getTotalLength)return;var L=p.getTotalLength();
   $$('#trail .ic').forEach(function(im,i){var pt=p.getPointAtLength(L*i/5);im.style.left=(pt.x/10)+'%';im.style.top=(pt.y/1.5)+'%';});
   var pt=p.getPointAtLength(L*frac),tk=$('#trail .tok'),nx=(pt.x/10)+'%',ny=(pt.y/1.5)+'%',fr=S.ui.tkPos;if(fr){tk.style.left=fr[0];tk.style.top=fr[1];void tk.offsetWidth;}tk.style.left=nx;tk.style.top=ny;S.ui.tkPos=[nx,ny];
