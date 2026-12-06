@@ -2,8 +2,9 @@
 S.tab=null;
 function goTab(tab,focusSel){
   if(TABS.indexOf(tab)<0)tab='home';
-  var prev=S.tab;S.tab=tab;document.body.dataset.tab=tab;
-  $$('.tabpane').forEach(function(p){var on=p.dataset.pane===tab;p.hidden=!on;if(on&&prev&&prev!==tab){p.classList.remove('enter');void p.offsetWidth;p.classList.add('enter');}});
+  var prev=S.tab;S.tab=tab;document.body.dataset.tab=tab;lsSet('cc-tab',tab);
+  var dir=prev?(TABS.indexOf(tab)>=TABS.indexOf(prev)?'fwd':'back'):'';
+  $$('.tabpane').forEach(function(p){var on=p.dataset.pane===tab;p.hidden=!on;p.classList.remove('enter','fwd','back');if(on&&prev&&prev!==tab&&!reduced()){void p.offsetWidth;p.classList.add('enter',dir);}});
   $$('.tabtag').forEach(function(t){var on=t.dataset.tab===tab;t.classList.toggle('on',on);if(on)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current');});
   ['#stars','#aurora','.trees-back'].forEach(function(q){var e=$(q);if(e)e.style.transform='';});
   var sc=$('.scene');if(sc)sc.setAttribute('preserveAspectRatio',tab==='home'?'xMidYMax slice':'xMaxYMax meet');

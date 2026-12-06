@@ -1,6 +1,7 @@
 /* ===== Wiring + boot ===== */
-document.addEventListener('click',function(e){var t=e.target.closest('[data-act]');if(t&&ACT[t.dataset.act]&&!t.disabled){ACT[t.dataset.act](t,e);}});
-document.addEventListener('submit',function(e){var f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();var fn=FORMS[f.dataset.form];if(fn)fn(f);});
+function safely(fn,label){try{var r=fn();if(r&&r.catch)r.catch(function(e){if(e)console.warn(label,e);});}catch(e){console.error(label,e);toast('Oops, that didn\u2019t work. Try again?');}}
+document.addEventListener('click',function(e){var t=e.target.closest('[data-act]');if(t&&ACT[t.dataset.act]&&!t.disabled){safely(function(){return ACT[t.dataset.act](t,e);},t.dataset.act);}});
+document.addEventListener('submit',function(e){var f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();var fn=FORMS[f.dataset.form];if(fn)safely(function(){return fn(f);},f.dataset.form);});
 document.addEventListener('toggle',function(e){var d=e.target;if(d.dataset&&d.dataset.keep){if(d.open)S.open.add(d.dataset.keep);else S.open.delete(d.dataset.keep);}},true);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('#overlay').hidden)closeModal();});
 ACT.closeModal=closeModal;
@@ -21,7 +22,8 @@ $('#squirrel').addEventListener('click',function(e){toast(WHOLESOME[Math.floor(M
     initHero();initSnow();tickCountdown();setInterval(tickCountdown,1000);
     initChat();initPlan();initHotpotArt();initFun();initMoney();
     initAurora();initSnowballs();initCampfire();initBottomNav();initSwipe();initComposer();
-    goTab(location.hash.slice(1)||'home');
+    goTab(location.hash.slice(1)||lsGet('cc-tab','home'));
+    window.__cabinBooted=true;
     setInterval(function(){mark('gazette');mark('chat');},60000);
     if(!window.claude||typeof window.claude.use!=='function'){status('Preview mode: open the cabin on claude.ai to plan together.');return;}
     status('Opening the cabin door…');
@@ -31,8 +33,8 @@ $('#squirrel').addEventListener('click',function(e){toast(WHOLESOME[Math.floor(M
     if(user){S.uid=await user.id();S.isOwner=!!(await user.isOwner());var cw=null;try{cw=await user.can('data.write');}catch(e){}if(cw===false){S.readOnly=true;}}
     try{S.assets=await claude.use('assets');}catch(e){S.assets=null;}
     Object.keys(SUBS).forEach(subscribe);
-    loadTimer=setTimeout(function(){status('Still waiting for the cabin’s notes… what you see may be out of date.');},10000);
+    loadTimer=setTimeout(function(){if(!navigator.onLine)return;status('The signal is slow, so you\u2019re seeing the last saved notes. They\u2019ll update by themselves.');},12000);
     if(S.readOnly)setTimeout(function(){status('You can look around, but you have view-only access. Ask Nihith to invite you as an editor.');},1200);
     claude.use('room').then(function(room){if(room)initRoom(room);}).catch(function(){});
-  }catch(err){console.error(err);status('Something went wrong opening the cabin. Try reloading.');}
+  }catch(err){console.error(err);if(!window.__cabinBooted&&window.cabinRescue)cabinRescue('boot');else status('Something went wrong opening the cabin. Pull down to refresh.');}
 })();

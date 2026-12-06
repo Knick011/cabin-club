@@ -184,14 +184,22 @@ function bubble(k,txt){var c=$('.crew-card[data-k="'+k+'"]');if(!c)return;var b=
 
 /* ---- snow ---- */
 function initSnow(){
-  var cv=$('#snow'),cx=cv.getContext('2d'),fl=[],W,H;
-  function size(){W=cv.width=innerWidth;H=cv.height=innerHeight;fl=[];var n=Math.min(90,Math.round(W/16));for(var i=0;i<n;i++)fl.push({x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*2.6,s:.3+Math.random()*.8,w:Math.random()*6});}
-  size();addEventListener('resize',size);
-  (function tick(){
+  var cv=$('#snow'),cx=cv.getContext('2d'),fl=[],W=0,H=0,last=0,dpr=Math.min(2,window.devicePixelRatio||1);
+  function make(n){fl=[];for(var i=0;i<n;i++)fl.push({x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*2.4,s:18+Math.random()*42,w:Math.random()*6,a:.45+Math.random()*.4});}
+  function size(){
+    var nw=innerWidth,nh=Math.max(innerHeight,(window.screen&&screen.height)||0);
+    if(nw===W&&nh<=H)return; // phones resize while scrolling (address bar): ignore that, keep the flakes
+    var first=!W;W=nw;H=nh;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';cx.setTransform(dpr,0,0,dpr,0,0);
+    var n=Math.min(70,Math.round(W/(W<600?14:18)));if(first||Math.abs(n-fl.length)>8)make(n);
+  }
+  size();addEventListener('resize',size);addEventListener('orientationchange',function(){setTimeout(size,300);});
+  (function tick(t){
+    var dt=last?Math.min(.05,(t-last)/1000):0;last=t;
+    if(document.hidden||reduced()){cx.clearRect(0,0,W,H);last=0;setTimeout(function(){requestAnimationFrame(tick);},400);return;}
     cx.clearRect(0,0,W,H);
-    if(!reduced()&&!document.hidden){cx.fillStyle='rgba(255,255,255,.75)';fl.forEach(function(f){f.y+=f.s;f.w+=.01;f.x+=Math.sin(f.w)*.4;if(f.y>H){f.y=-4;f.x=Math.random()*W;}cx.beginPath();cx.arc(f.x,f.y,f.r,0,7);cx.fill();});}
-    requestAnimationFrame(tick);
-  })();
+    for(var i=0;i<fl.length;i++){var f=fl[i];f.y+=f.s*dt;f.w+=dt*.8;f.x+=Math.sin(f.w)*12*dt;if(f.y>H+4){f.y=-6;f.x=Math.random()*W;}cx.globalAlpha=f.a;cx.beginPath();cx.arc(f.x,f.y,f.r,0,6.283);cx.fillStyle='#fff';cx.fill();}
+    cx.globalAlpha=1;requestAnimationFrame(tick);
+  })(0);
 }
 
 /* ---- ambient fireplace sound (generated, off by default) ---- */
