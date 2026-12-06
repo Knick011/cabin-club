@@ -1,0 +1,22 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//The Cabin Club//Trip//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:The Cabin Club
+BEGIN:VEVENT
+UID:cabin-club-trip-2026@knick011.github.io
+DTSTAMP:20261206T120000Z
+DTSTART;VALUE=DATE:20261218
+DTEND;VALUE=DATE:20261221
+SUMMARY:The Cabin Club – cabin weekend
+LOCATION:Elderado A-Frame Chalet\, 600283 Sideroad 50 North\, Berkeley\, ON N0H 1C0
+DESCRIPTION:Seven friends. One little cabin. Plans\, groceries and carpools: https://knick011.github.io/cabin-club/
+URL:https://knick011.github.io/cabin-club/
+BEGIN:VALARM
+TRIGGER:-P1D
+ACTION:DISPLAY
+DESCRIPTION:Cabin weekend tomorrow! Pack your bag.
+END:VALARM
+END:VEVENT
+END:VCALENDAR

@@ -6,9 +6,9 @@
 <title>The Cabin Club</title>
 <link rel="preload" href="fonts/nunito-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/lilita-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/fonts.css?v=15">
-<link rel="stylesheet" href="css/cabin.css?v=15">
-<link rel="stylesheet" href="css/polish.css?v=15">
+<link rel="stylesheet" href="css/fonts.css?v=16">
+<link rel="stylesheet" href="css/cabin.css?v=16">
+<link rel="stylesheet" href="css/polish.css?v=16">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#203E36">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -37,8 +37,8 @@
   addEventListener('load',function(){setTimeout(function(){if(window.__cabinBooted)try{sessionStorage.removeItem('cc-rescue');}catch(e){}},8000);});
 })();
 </script>
-<script src="js/config.js?v=15"></script>
-<script src="js/backend.js?v=15"></script>
+<script src="js/config.js?v=16"></script>
+<script src="js/backend.js?v=16"></script>
 </head>
 <body class="booting">
 <div id="splash" class="splash" aria-hidden="true"><div class="sp-in"><div class="sp-cabin"><span class="sp-smoke"><i></i><i></i><i></i></span><img src="img/cabin.png" alt="" width="110" height="110"></div><div class="sp-title">The Cabin Club</div><div class="sp-sub" id="spSub">Lighting the fire…</div><div class="sp-dots"><i></i><i></i><i></i></div></div></div>
@@ -130,6 +130,7 @@
 <!-- ===== HOME ===== -->
 <div class="tabpane" data-pane="home">
 <section class="band ready-band">
+  <div class="today" id="todayCard" hidden></div>
   <div class="ready-wrap">
     <div class="woodsign ready" id="ready"></div>
     <aside class="gazette" id="gazette"></aside>
@@ -407,6 +408,7 @@
 <div class="tabpane" data-pane="memories" hidden>
 <section class="band photo-band" id="photos">
   <div class="sign-head"><h2>Guestbook &amp; Photo Wall</h2><p class="hand">Private to the crew.</p></div>
+  <div class="recap" id="recap" hidden></div>
   <div class="foldable" data-x="photos">
     <form class="row wrap paper pad" data-form="photo" id="photoForm">
       <label class="btn ghost file">Choose photo<input type="file" name="file" accept="image/*" hidden></label><span class="fine" id="photoName"></span>
@@ -434,6 +436,7 @@
 <div class="tabpane" data-pane="info" hidden>
 <section class="band info-band" id="info">
   <div class="sign-head"><h2>Cabin Info &amp; Winter Safety</h2></div>
+  <div class="wx-card" id="wxCard"></div>
   <div class="foldable" data-x="info">
     <div class="info-grid">
       <div class="signpost" id="infoPost"></div>
@@ -464,18 +467,18 @@
 <div class="wave" id="wave" aria-live="polite"></div>
 <div class="walker-lane" id="lane" aria-hidden="true"></div>
 
-<script src="js/data.js?v=15"></script>
-<script src="js/core.js?v=15"></script>
-<script src="js/crew.js?v=15"></script>
-<script src="js/chat.js?v=15"></script>
-<script src="js/plan.js?v=15"></script>
-<script src="js/fun.js?v=15"></script>
-<script src="js/money.js?v=15"></script>
-<script src="js/ux.js?v=15"></script>
-<script src="js/v3.js?v=15"></script>
-<script src="js/admin.js?v=15"></script>
-<script src="js/qol.js?v=15"></script>
-<script src="js/extras.js?v=15"></script>
-<script src="js/main.js?v=15"></script>
+<script src="js/data.js?v=16"></script>
+<script src="js/core.js?v=16"></script>
+<script src="js/crew.js?v=16"></script>
+<script src="js/chat.js?v=16"></script>
+<script src="js/plan.js?v=16"></script>
+<script src="js/fun.js?v=16"></script>
+<script src="js/money.js?v=16"></script>
+<script src="js/ux.js?v=16"></script>
+<script src="js/v3.js?v=16"></script>
+<script src="js/admin.js?v=16"></script>
+<script src="js/qol.js?v=16"></script>
+<script src="js/extras.js?v=16"></script>
+<script src="js/main.js?v=16"></script>
 </body>
 </html>

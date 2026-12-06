@@ -87,11 +87,11 @@ R.moveNote=function(){
 };
 on(['moves','me'],'moveNote');
 ACT.approveMove=function(t){
-  if(!isAdmin())return;var k=t.dataset.k,req=list('moves').find(function(m){return m.id===k;}),doc=S.prof[k];if(!req)return;
+  if(!isAdmin())return;var k=t.dataset.k,req=list('moves').find(function(m){return m.id===k;}),doc=S.prof[k],back=!!$('#ltCrit');if(!req)return;
   if(S.claim[req.uid]&&S.claim[req.uid]!==k){toast('That phone already picked '+nm(S.claim[req.uid])+'. Release that one first.');return;}
   if(!doc){S.db.doc('moves/'+k).delete().then(function(){toast(nm(k)+' is free now, so they can just pick it.');}).catch(wErr);return;}
   ask('Move '+nm(k)+' to the new phone?','Move it','Their outfit and status come along. The old phone stops being '+nm(k)+'.','Cancel').then(function(y){
-    if(!y)return;var d=Object.assign({},doc);delete d.id;delete d.moveToken;
+    if(back)openLeaderTools();if(!y)return;var d=Object.assign({},doc);delete d.id;delete d.moveToken;
     serial('crew/'+doc.id,function(){return S.db.doc('crew/'+doc.id).delete();})
       .then(function(){return S.db.doc('crew/'+req.uid).set(d).catch(function(e){return S.db.doc('crew/'+doc.id).set(d).then(function(){throw e;});});})
       .then(function(){return S.db.doc('moves/'+k).delete();})

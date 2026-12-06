@@ -44,7 +44,7 @@ ACT.pickAnimal=function(t){S.ui.draft.animal=t.dataset.a;$$('.animals button').f
 ACT.pickScarf=function(t){S.ui.draft.scarf=t.dataset.c;$$('.swatches button').forEach(function(b){b.classList.toggle('on',b===t);});refreshPreview();};
 CHG.guideSel=null;
 document.addEventListener('change',function(e){var f=e.target.closest('form[data-form="guide"]');if(f&&(e.target.name==='hat'||e.target.name==='acc')){S.ui.draft[e.target.name]=e.target.value;refreshPreview();}});
-ACT.release=function(t){var k=t.dataset.k,doc=S.prof[k];if(!doc)return;ask('Release '+nm(k)+'?','Release',nm(k)+' goes back to the picker so they can pick again. Their outfit and status are cleared.','Cancel').then(function(y){if(!y)return;serial('crew/'+doc.id,function(){return S.db.doc('crew/'+doc.id).delete();}).then(function(){toast(nm(k)+' released.');}).catch(wErr);});};
+ACT.release=function(t){var k=t.dataset.k,doc=S.prof[k],back=!!$('#ltCrit');if(!doc)return;ask('Release '+nm(k)+'?','Release',nm(k)+' goes back to the picker so they can pick again. Their outfit and status are cleared.','Cancel').then(function(y){if(!y){if(back)openLeaderTools();return;}if(back)openLeaderTools();serial('crew/'+doc.id,function(){return S.db.doc('crew/'+doc.id).delete();}).then(function(){toast(nm(k)+' released.');}).catch(wErr);});};
 ACT.entrance=function(){openEntrance();};
 ACT.moveLink=function(){
   var tok=Array.from(crypto.getRandomValues(new Uint8Array(9))).map(function(b){return 'abcdefghijkmnpqrstuvwxyz23456789'[b%32];}).join('');

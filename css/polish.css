@@ -162,3 +162,58 @@ html.late #perch .av::after,html.late .bn .me .av::after{content:'z';position:ab
 /* shivering when it's snowing up at the cabin */
 html.snowing #perch .av .bust{animation:shiver 3.5s ease-in-out infinite}
 @keyframes shiver{0%,82%,100%{transform:none}84%{transform:translateX(-1.5px)}86%{transform:translateX(1.5px)}88%{transform:translateX(-1.5px)}90%{transform:translateX(1px)}92%{transform:none}}
+
+/* ===== Today / coming-up card on Home ===== */
+.today{max-width:1100px;margin:0 auto 18px;background:var(--noise),var(--cream);border-radius:var(--r-lg);padding:16px 16px 14px;box-shadow:var(--sh-2);border:2px solid #e8d8b6;animation:popIn .5s var(--ease-spring) both}
+.today-top{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+.today-top h3{font:400 24px/1.1 var(--head);color:var(--forest);margin:2px 0 4px}
+.today-top img{flex:none;filter:drop-shadow(0 4px 6px #0003)}
+.today-kicker{display:inline-block;font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--terra)}
+.today .wx-row{margin-top:8px}
+.today-list{list-style:none;margin:10px 0;padding:0;display:grid;gap:6px}
+.today-list li{display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:#fff;border:2px solid #efe3cb;font-weight:700}
+.today-list li .t{font-size:13px;color:var(--muted);min-width:52px}
+.today-list li.done{opacity:.55;text-decoration:line-through}
+.today-list li.next{border-color:var(--honey);background:#fff7e3}
+.today-list li em{margin-left:auto;font-style:normal;font-size:11px;font-weight:900;text-transform:uppercase;color:#fff;background:var(--terra);border-radius:99px;padding:2px 8px}
+.arrived{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:10px 0;padding:10px 12px;border-radius:14px;background:#eef4ef}
+.arr-who{display:flex;align-items:center;flex-wrap:wrap;gap:2px}
+.arr-who .av{--s:36px;margin-right:-6px}
+.arr-who .fine{margin-left:12px}
+.arr-ok{font-weight:900;color:var(--ok)}
+.cal-btns{margin-top:10px;gap:8px}
+.cal-btns .btn{text-decoration:none}
+
+/* ===== Weather ===== */
+.wx-card{background:var(--noise),var(--cream);border-radius:var(--r-lg);padding:14px 16px;margin:0 0 16px;box-shadow:var(--sh-1);border:2px solid #e8d8b6}
+.wx-card:empty{display:none}
+.wx-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.wx-head .hand-h{color:var(--forest);margin:0}
+.wx-now{font-weight:800;color:var(--walnut);font-size:14px}
+.wx-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px}
+.wx-day{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 4px;border-radius:14px;background:#fff;border:2px solid #efe3cb;text-align:center}
+.wx-day b{font-size:13px;color:var(--walnut)}
+.wx-day.snow{background:#f0f6fb;border-color:#cfe0ec}
+.wx-ic{font-size:28px;line-height:1.2}
+.wx-t{font-weight:900;color:var(--ink)}.wx-t i{font-style:normal;color:var(--muted);font-weight:700}
+.wx-day .fine{font-size:11px;line-height:1.2}
+.wx-warn{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#fff1e6;border:2px solid #f0c9a8;font-size:14px}
+.wx-src{margin:8px 0 0}
+
+/* ===== Settle up ===== */
+.settle-acts{display:inline-flex;gap:6px;margin-left:auto}
+
+/* ===== After the trip ===== */
+.recap{background:var(--noise),var(--cream);border-radius:var(--r-lg);padding:16px;margin:0 0 18px;box-shadow:var(--sh-2);border:2px solid #e8d8b6}
+.recap-title{font:400 24px/1.15 var(--head);color:var(--forest);margin:0 0 12px}
+.recap-pics{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
+.recap-pics img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:#e8dfcc}
+.recap-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.recap-stats div{display:flex;flex-direction:column;align-items:center;padding:10px 4px;border-radius:14px;background:#fff;border:2px solid #efe3cb;text-align:center}
+.recap-stats b{font:400 22px var(--head);color:var(--terra)}.recap-stats span{font-size:12px;font-weight:800;color:var(--muted)}
+.recap-win{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;background:#fff7e3;border:2px solid var(--honey);margin-bottom:12px}
+.recap-win .av{--s:56px}.recap-win b{display:block;font:400 22px var(--head);color:var(--forest)}
+.recap-q{margin:0 0 12px;padding:12px 14px;border-left:5px solid var(--honey);background:#fff;border-radius:0 12px 12px 0;font:22px/1.3 var(--hand)}
+.recap-q cite{display:block;font:700 13px 'Nunito',sans-serif;color:var(--muted);margin-top:4px}
+.recap-backup{padding:12px;border-radius:14px;background:#eef4ef}
+.recap-backup p{margin:0 0 8px;font-size:14px}
