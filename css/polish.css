@@ -1,0 +1,122 @@
+/* ===== Polish layer: one set of shapes, shadows and motion used everywhere =====
+   Loaded after cabin.css. Only refines; nothing here changes how data works. */
+:root{
+  --r-sm:10px;--r-md:14px;--r-lg:22px;--r-pill:999px;
+  --sh-1:0 2px 6px rgba(15,36,32,.14);--sh-2:0 10px 28px rgba(15,36,32,.28);
+  --ease-out:cubic-bezier(.22,1,.36,1);--ease-spring:cubic-bezier(.34,1.45,.64,1);--ease-in:cubic-bezier(.5,0,.75,0);
+  --dur-1:.15s;--dur-2:.28s;--dur-3:.42s;
+  --hand:'Patrick Hand','Segoe Print','Comic Sans MS',cursive;
+  --head:'Lilita One','Arial Rounded MT Bold','Trebuchet MS',sans-serif;
+  --ok:#4f9a6d;--bad:#c0563c;
+}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+h1,h2,h3,.hand-h{text-wrap:balance}
+p,.fine{text-wrap:pretty}
+img{-webkit-user-drag:none}
+::selection{background:var(--honey);color:#3e2a1e}
+
+/* ---- presses feel the same everywhere, and nothing "sticks" after a tap on phones ---- */
+button,a,.btn,.icon,.tabtag,.bn,.subnav button,.lugtag,.st-tile,.cb,.chip{touch-action:manipulation}
+.btn{transition:transform var(--dur-1) var(--ease-out),box-shadow var(--dur-1) var(--ease-out),filter var(--dur-1)}
+.btn:active{transform:translateY(3px) scale(.985)}
+.btn:disabled{filter:grayscale(.5) opacity(.6);cursor:default;transform:none}
+.icon{transition:transform var(--dur-1) var(--ease-out),background-color var(--dur-1)}
+.icon:active{transform:scale(.86);background-color:rgba(0,0,0,.06)}
+.st-tile,.lugtag,.crew-card,.subnav button,.tabtag{transition:transform var(--dur-2) var(--ease-spring),box-shadow var(--dur-2)}
+.st-tile:active,.lugtag:active,.subnav button:active{transform:scale(.95)}
+@media (hover:none){
+  .btn:hover,.subnav button:hover,.tabtag:hover,.crew-card:hover,.lugtag:hover{transform:none}
+}
+@media (max-width:860px){
+  .btn.sm{min-height:40px}
+  .icon{min-width:40px;min-height:40px}
+  .cb{width:44px;height:44px}
+}
+
+/* ---- section headers: same rhythm on every tab ---- */
+.sign-head{gap:2px 14px;margin-bottom:16px}
+.sign-head h2{letter-spacing:.3px}
+.sign-head .hand{flex-basis:100%;font-size:19px;line-height:1.25;opacity:.95}
+@media (max-width:600px){.sign-head h2{font-size:31px}.sign-head .hand{font-size:17px}}
+
+/* ---- tab changes slide in the direction you went ---- */
+.tabpane.enter{animation:none}
+.tabpane.enter.fwd{animation:paneFwd var(--dur-3) var(--ease-out) both}
+.tabpane.enter.back{animation:paneBack var(--dur-3) var(--ease-out) both}
+@keyframes paneFwd{from{opacity:0;transform:translate3d(26px,0,0)}to{opacity:1;transform:none}}
+@keyframes paneBack{from{opacity:0;transform:translate3d(-26px,0,0)}to{opacity:1;transform:none}}
+
+/* ---- new things ease in instead of jumping ---- */
+.pop-in{animation:popIn .45s var(--ease-spring) both}
+@keyframes popIn{from{opacity:0;transform:translateY(8px) scale(.94)}to{opacity:1;transform:none}}
+.fade-in{animation:fadeIn .35s var(--ease-out) both}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+/* ---- toasts slide up and away ---- */
+.toast{animation:toastIn .38s var(--ease-spring) both;border-radius:var(--r-md);box-shadow:var(--sh-2)}
+.toast.out{animation:toastOut .24s var(--ease-in) forwards}
+@keyframes toastIn{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes toastOut{to{opacity:0;transform:translateY(12px) scale(.97)}}
+
+/* ---- pop-ups: smooth in, smooth out, drag down to close on phones ---- */
+.overlay:not([hidden]){animation:fadeIn .22s var(--ease-out)}
+.modal{max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);overscroll-behavior:contain;box-shadow:var(--sh-2)}
+@media (min-width:601px){.modal{animation:modalIn .32s var(--ease-spring)}}
+@keyframes modalIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+@media (max-width:600px){
+  .modal{max-height:90vh;max-height:90dvh;animation:sheetUp .42s var(--ease-out)}
+  .modal::before{width:48px;height:5px;margin:-8px auto 12px;opacity:.9}
+}
+.modal.dragging{animation:none;transition:none}
+.modal.settle{transition:transform .3s var(--ease-spring)}
+.sheet-ghost{position:fixed!important;z-index:81;pointer-events:none;margin:0!important}
+.sheet-ghost.down{animation:ghostDown .26s var(--ease-in) forwards}
+.sheet-ghost.fade{animation:ghostFade .2s var(--ease-in) forwards}
+.overlay-ghost{position:fixed;inset:0;z-index:80;background:#0f2420b8;pointer-events:none;animation:ghostFade .26s ease-in forwards}
+@keyframes ghostDown{to{transform:translateY(105%)}}
+@keyframes ghostFade{to{opacity:0;transform:scale(.98)}}
+
+/* ---- the "Catching up / Offline / Saved" pill ---- */
+.syncpill{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;z-index:96;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 24px);padding:7px 14px 7px 11px;border-radius:var(--r-pill);background:#fffaf0;color:var(--walnut);border:2px solid #e8d8b6;font-weight:800;font-size:13px;line-height:1.2;box-shadow:var(--sh-2);transform:translate(-50%,-160%);opacity:0;transition:transform .4s var(--ease-spring),opacity .25s}
+.syncpill.in{transform:translate(-50%,0);opacity:1}
+.syncpill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.syncpill i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--wood-g)}
+.syncpill.busy i{background:#d9a441;animation:dotPulse 1s ease-in-out infinite}
+.syncpill.off i{background:var(--bad)}
+.syncpill.ok i{background:var(--ok)}
+.syncpill.ok i::after{content:''}
+@keyframes dotPulse{50%{transform:scale(.55);opacity:.55}}
+
+/* ---- "A fresh version is ready" ---- */
+.updbar{position:fixed;left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:97;display:flex;align-items:center;gap:8px;padding:10px 8px 10px 16px;border-radius:16px;background:var(--forest);color:var(--cream);font-weight:700;font-size:14px;box-shadow:var(--sh-2);transform:translateY(24px);opacity:0;transition:transform .4s var(--ease-spring),opacity .25s}
+.updbar.in{transform:none;opacity:1}
+.updbar span{flex:1}
+.updbar .btn{box-shadow:0 3px 0 #7d4a32}
+.updbar .icon{color:var(--cream)}
+@media (min-width:761px){.updbar{left:auto;right:20px;bottom:20px;max-width:430px}}
+
+/* ---- bottom menu: a soft highlight glides to the room you're in ---- */
+@media (max-width:760px){
+  .bnav{--i:0;--n:5}
+  .bn-ind{position:absolute;top:5px;left:6px;height:60px;width:calc((100% - 12px) / var(--n));transform:translate3d(calc(var(--i) * 100%),0,0);transition:transform .45s var(--ease-spring);pointer-events:none;z-index:0}
+  .bn-ind::before{content:'';position:absolute;inset:2px 8px;border-radius:16px;background:#e7c88e55;box-shadow:inset 0 0 0 2px #e7c88e88}
+  .bn{z-index:1}
+  .bn:active img,.bn:active .dots{transform:scale(.88)}
+}
+
+/* ---- pull to refresh (Home Screen app) ---- */
+.ptr{position:fixed;top:calc(env(safe-area-inset-top) - 46px);left:50%;z-index:94;width:42px;height:42px;margin-left:-21px;border-radius:50%;background:#fffaf0;border:2px solid #e8d8b6;box-shadow:var(--sh-2);display:grid;place-items:center;pointer-events:none;opacity:0}
+.ptr img{width:26px;height:26px}
+.ptr.ready img{transform:rotate(180deg)}
+.ptr img{transition:transform .2s var(--ease-out)}
+.ptr.spin img{animation:spin 0.9s linear infinite}
+.ptr.back{transition:transform .3s var(--ease-out),opacity .3s}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---- calm, readable status line ---- */
+.status-line{font-size:14px;border-radius:0 0 14px 14px;box-shadow:var(--sh-1)}
+
+/* ---- the system "reduce motion" setting is always respected ---- */
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+/* animations rest while the app is in the background */
+html.paused *,html.paused *::before,html.paused *::after{animation-play-state:paused!important}

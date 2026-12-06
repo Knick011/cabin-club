@@ -36,7 +36,14 @@ function paint(el,html){
     if(!el._fo){el._fo=true;el.addEventListener('focusout',function(){setTimeout(function(){if(el._pending!=null&&!el.contains(document.activeElement)){var h=el._pending;el._pending=null;el.innerHTML=h;}},60);});}
     return;
   }
-  el._pending=null;el.innerHTML=html;
+  el._pending=null;
+  if(el._html===html&&el.firstChild===el._first&&el.childNodes.length===el._count)return; // nothing changed: leave it alone (no flicker, keeps scroll and animations)
+  var old=el._ids;el._html=html;el.innerHTML=html;el._first=el.firstChild;el._count=el.childNodes.length;
+  // things that just appeared ease in; first paint and big reloads don't animate
+  var ids=new Set(),fresh=[];
+  Array.prototype.forEach.call(el.querySelectorAll('[data-id]'),function(n){var id=n.getAttribute('data-id');if(old&&!old.has(id)&&!ids.has(id)&&!/BUTTON|INPUT|SELECT|OPTION|TEXTAREA|A/.test(n.tagName))fresh.push(n);ids.add(id);});
+  el._ids=ids;
+  if(fresh.length&&fresh.length<=6&&!reduced())fresh.forEach(function(n){n.classList.add('pop-in');});
 }
 
 /* ---- data layer ---- */
@@ -143,7 +150,8 @@ function who(k){return k&&CREW_BY[k]?av(k)+' '+esc(nm(k)):'<span class="fine">no
 function toast(msg,undo){
   var t=document.createElement('div');t.className='toast';t.textContent=msg;
   if(undo){var b=document.createElement('button');b.textContent='Undo';b.onclick=function(){undo();t.remove();};t.appendChild(b);}
-  $('#toasts').appendChild(t);setTimeout(function(){t.remove();},undo?7000:3800);
+  var box=$('#toasts');if(box.children.length>=3)box.firstChild.remove();
+  box.appendChild(t);setTimeout(function(){t.classList.add('out');setTimeout(function(){t.remove();},260);},undo?7000:3800);
 }
 var modalClose=null;
 function openModal(html,onClose){var o=$('#overlay'),m=$('#modal');m.innerHTML='<button class="icon x" data-act="closeModal" aria-label="Close">✕</button>'+html;o.hidden=false;modalClose=onClose||null;setTimeout(function(){var f=m.querySelector('input,select,textarea,button:not(.x)');if(f)f.focus();},50);}

@@ -75,3 +75,103 @@
   /* ---- tiny vibration on phones that support it (Android; iPhones simply skip it) ---- */
   window.buzz=function(ms){try{if(!reduced()&&navigator.vibrate)navigator.vibrate(ms||10);}catch(e){}};
 })();
+
+/* ===== Smoothness ===== */
+(function(){
+  var phone=function(){return innerWidth<=600;};
+  /* animations rest while the app is in the background (saves battery, no pile-up when you come back) */
+  document.addEventListener('visibilitychange',function(){document.documentElement.classList.toggle('paused',document.hidden);});
+
+  /* pop-ups close smoothly: a snapshot slides away while the real one is already gone */
+  if(typeof closeModal==='function'){
+    var _close=closeModal;
+    window.closeModal=closeModal=function(){
+      var o=$('#overlay'),m=$('#modal'),ghost=null;
+      if(!o.hidden&&m.firstChild&&!reduced()){
+        var r=m.getBoundingClientRect();ghost=m.cloneNode(true);ghost.removeAttribute('id');
+        Array.prototype.forEach.call(ghost.querySelectorAll('[id]'),function(n){n.removeAttribute('id');});
+        ghost.classList.add('sheet-ghost');ghost.classList.remove('dragging','settle');
+        ghost.style.left=r.left+'px';ghost.style.top=r.top+'px';ghost.style.width=r.width+'px';ghost.style.height=r.height+'px';ghost.style.transform=m.style.transform||'none';
+        ghost.setAttribute('aria-hidden','true');
+      }
+      m.style.transform='';m.classList.remove('dragging','settle');
+      _close();
+      if(ghost)requestAnimationFrame(function(){
+        if(!o.hidden)return; // another pop-up opened straight away: no exit animation needed
+        var og=document.createElement('div');og.className='overlay-ghost';document.body.appendChild(og);document.body.appendChild(ghost);
+        ghost.classList.add(phone()?'down':'fade');setTimeout(function(){ghost.remove();og.remove();},320);
+      });
+    };
+    if(window.ACT)ACT.closeModal=closeModal;
+  }
+
+  /* drag a pop-up down to close it (phones) */
+  var drag=null;
+  document.addEventListener('touchstart',function(e){
+    var m=$('#modal');if(!phone()||$('#overlay').hidden||!m.contains(e.target))return;
+    if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.target.closest('input,textarea,select,[contenteditable]'))return;
+    var r=m.getBoundingClientRect(),y=e.touches[0].clientY;
+    if(m.scrollTop>0&&y-r.top>70)return;
+    drag={y0:y,t0:Date.now(),dy:0,on:false};
+  },{passive:true});
+  document.addEventListener('touchmove',function(e){
+    if(!drag)return;var m=$('#modal'),dy=e.touches[0].clientY-drag.y0;
+    if(!drag.on){if(dy<6){if(dy<-4)drag=null;return;}if(m.scrollTop>0){drag=null;return;}drag.on=true;m.classList.add('dragging');}
+    drag.dy=Math.max(0,dy);m.style.transform='translate3d(0,'+(drag.dy<40?drag.dy:40+(drag.dy-40)*.9)+'px,0)';
+    if(e.cancelable)e.preventDefault();
+  },{passive:false});
+  document.addEventListener('touchend',function(){
+    if(!drag)return;var d=drag;drag=null;if(!d.on)return;
+    var m=$('#modal'),v=d.dy/Math.max(1,Date.now()-d.t0);m.classList.remove('dragging');
+    if(d.dy>110||v>.65){buzz(6);closeModal();}
+    else{m.classList.add('settle');m.style.transform='';setTimeout(function(){m.classList.remove('settle');},320);}
+  });
+
+  /* bottom menu: the highlight glides to the room you're in */
+  function navInd(){
+    var nav=$('.bnav');if(!nav)return;var ind=nav.querySelector('.bn-ind');
+    if(!ind){ind=document.createElement('span');ind.className='bn-ind';ind.setAttribute('aria-hidden','true');nav.insertBefore(ind,nav.firstChild);}
+    var bs=$$('.bn',nav),i=bs.findIndex(function(b){return b.classList.contains('on');});
+    nav.style.setProperty('--n',bs.length);if(i>=0)nav.style.setProperty('--i',i);ind.style.opacity=i<0?0:1;
+  }
+  if(R.bnav){var _bn=R.bnav;R.bnav=function(){_bn();navInd();};}
+
+  /* pull down to refresh — only in the Home Screen app, where phones don't have their own */
+  var standalone=navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+  if(standalone&&'ontouchstart' in window){
+    var ptr=document.createElement('div');ptr.className='ptr';ptr.innerHTML='<img src="img/snowflake.png" alt="">';document.body.appendChild(ptr);
+    var p=null;
+    addEventListener('touchstart',function(e){if(scrollY>0||!$('#overlay').hidden||($('#moreSheet')&&!$('#moreSheet').hidden))return;p={y0:e.touches[0].clientY,d:0};},{passive:true});
+    addEventListener('touchmove',function(e){if(!p)return;var d=e.touches[0].clientY-p.y0;if(d<0||scrollY>0){p=null;ptr.style.opacity=0;return;}p.d=Math.min(120,d*.5);ptr.classList.remove('back');ptr.style.opacity=Math.min(1,p.d/50);ptr.style.transform='translate3d(0,'+(p.d+10)+'px,0) rotate('+(p.d*3)+'deg)';ptr.classList.toggle('ready',p.d>60);},{passive:true});
+    addEventListener('touchend',function(){
+      if(!p)return;var d=p.d;p=null;ptr.classList.add('back');
+      if(d>60&&window.cabinSync){buzz(10);ptr.classList.add('spin');ptr.style.transform='translate3d(0,64px,0)';
+        Promise.race([cabinSync(true),new Promise(function(r){setTimeout(r,6000);})]).then(function(){ptr.classList.remove('spin','ready');ptr.style.transform='';ptr.style.opacity=0;toast('All up to date.');});}
+      else{ptr.style.transform='';ptr.style.opacity=0;}
+    });
+  }
+})();
+
+/* ===== Half-typed notes survive interruptions (calls, app switches, refreshes) ===== */
+(function(){
+  var KEY='cc-drafts',drafts=lsGet(KEY,{})||{},t=0,DAY=864e5;
+  Object.keys(drafts).forEach(function(k){if(!drafts[k]||Date.now()-drafts[k].at>3*DAY)delete drafts[k];});
+  function keyOf(el){
+    var f=el.form||el.closest('form');if(!f||!el.name)return null;
+    if(el.type==='password'||el.type==='file'||el.type==='checkbox'||el.type==='radio'||el.type==='date'||el.type==='number'||el.tagName==='SELECT')return null;
+    var id=f.dataset.form||f.id;if(!id||/adminPw|password/i.test(id))return null;
+    return id+'|'+(f.dataset.k||f.dataset.id||f.dataset.l||'')+'|'+el.name;
+  }
+  window.saveDrafts=function(){lsSet(KEY,drafts);};
+  document.addEventListener('input',function(e){var k=keyOf(e.target);if(!k)return;var v=e.target.value;if(v&&v.trim())drafts[k]={v:v,at:Date.now()};else delete drafts[k];clearTimeout(t);t=setTimeout(saveDrafts,400);},true);
+  document.addEventListener('submit',function(e){var f=e.target;var pre=(f.dataset.form||f.id)+'|'+(f.dataset.k||f.dataset.id||f.dataset.l||'')+'|';Object.keys(drafts).forEach(function(k){if(k.indexOf(pre)===0)delete drafts[k];});saveDrafts();},true);
+  function restore(){
+    Object.keys(drafts).forEach(function(k){
+      var parts=k.split('|'),f=null;
+      $$('form').some(function(x){if((x.dataset.form||x.id)===parts[0]&&(x.dataset.k||x.dataset.id||x.dataset.l||'')===parts[1]){f=x;return true;}});
+      if(!f)return;var el=f.elements[parts[2]];if(el&&!el.value&&document.activeElement!==el){el.value=drafts[k].v;el.dispatchEvent(new Event('input',{bubbles:true}));}
+    });
+  }
+  if(typeof flush==='function'){var _flush=flush;window.flush=flush=function(){_flush();if(Object.keys(drafts).length)restore();};}
+  setTimeout(restore,1200);
+})();
