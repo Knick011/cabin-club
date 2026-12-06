@@ -27,7 +27,7 @@ $('#squirrel').addEventListener('click',function(e){toast(WHOLESOME[Math.floor(M
     status('Opening the cabin door…');
     var res=await Promise.all([claude.use('user'),claude.use('db')]),user=res[0],db=res[1];
     S.user=user;S.db=db;
-    if(!db){status('Sign in to claude.ai with your cabin invite to see and edit the plans.');renderAll();return;}
+    if(!db){if(!window.CABIN_STANDALONE)status('Sign in to claude.ai with your cabin invite to see and edit the plans.');renderAll();return;}
     if(user){S.uid=await user.id();S.isOwner=!!(await user.isOwner());var cw=null;try{cw=await user.can('data.write');}catch(e){}if(cw===false){S.readOnly=true;}}
     try{S.assets=await claude.use('assets');}catch(e){S.assets=null;}
     Object.keys(SUBS).forEach(subscribe);
