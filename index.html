@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Cabin Club</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Patrick+Hand&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/cabin.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#203E36">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cabin Club">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<script src="js/config.js"></script>
+<script src="js/backend.js"></script>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<!-- ===== HERO ===== -->
+<header class="hero" id="top">
+  <svg class="scene" viewBox="0 0 1200 560" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f2420"/><stop offset=".6" stop-color="#203E36"/><stop offset="1" stop-color="#2f5248"/></linearGradient>
+      <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffe7a8" stop-opacity=".9"/><stop offset="1" stop-color="#ffe7a8" stop-opacity="0"/></radialGradient>
+      <linearGradient id="roof" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a5038"/><stop offset="1" stop-color="#4f3324"/></linearGradient>
+      <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c99a6c"/><stop offset="1" stop-color="#9c7350"/></linearGradient>
+      <linearGradient id="snowg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf7ee"/><stop offset="1" stop-color="#dfe9ea"/></linearGradient>
+      <g id="pine"><path d="M0-120 L38-50 H20 L50 0 H28 L60 50 H-60 L-28 0 H-50 L-20-50 H-38Z" fill="#2c5a4a"/><path d="M0-120 L38-50 H20 L50 0 H28 L60 50 H0Z" fill="#1f4639"/><path d="M0-120 L14-96 L4-92 L-6-98Z M-24-52 Q0-44 22-52 L18-46 Q0-40-20-46Z M-40 0 Q0 10 40 0 L34 8 Q0 16-34 8Z" fill="#fbf7ee" opacity=".9"/><rect x="-7" y="50" width="14" height="22" fill="#5a3b28"/></g>
+    </defs>
+    <rect width="1200" height="560" fill="url(#sky)"/>
+    <g id="stars"></g>
+    <circle cx="980" cy="92" r="34" fill="#f7ecc8"/><circle cx="994" cy="84" r="30" fill="#203E36" opacity=".18"/>
+    <line class="shoot" x1="0" y1="0" x2="90" y2="0" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M0 360 L120 250 L210 320 L330 210 L470 330 L560 280 L700 360 L820 240 L960 340 L1060 270 L1200 350 V560 H0Z" fill="#355f52" opacity=".55"/>
+    <path d="M0 390 L160 300 L300 370 L420 310 L560 380 L760 300 L900 380 L1050 320 L1200 380 V560 H0Z" fill="#2a4d43" opacity=".7"/>
+    <g class="trees-back">
+      <use href="#pine" x="70" y="380" transform="scale(1)"/><use href="#pine" x="170" y="400"/><use href="#pine" x="1010" y="390"/><use href="#pine" x="1120" y="380"/>
+    </g>
+    <path d="M0 440 Q300 405 600 430 T1200 425 V560 H0Z" fill="url(#snowg)"/>
+    <!-- cabin -->
+    <g id="cabin" transform="translate(600 300)">
+      <ellipse cx="0" cy="168" rx="230" ry="16" fill="#203E36" opacity=".18"/>
+      <rect x="66" y="-120" width="26" height="70" fill="#6b4a37"/><rect x="62" y="-126" width="34" height="10" fill="#4f3324"/>
+      <g id="smoke"><circle class="puff p1" cx="79" cy="-140" r="10"/><circle class="puff p2" cx="79" cy="-140" r="12"/><circle class="puff p3" cx="79" cy="-140" r="9"/></g>
+      <rect id="chimney" x="60" y="-128" width="40" height="80" fill="transparent" style="cursor:pointer"><title>Chimney</title></rect>
+      <path d="M0-190 L170 160 H-170Z" fill="url(#roof)"/>
+      <path d="M0-190 L170 160 H140 L0-140 L-140 160 H-170Z" fill="#3f281c"/>
+      <path d="M0-140 L132 160 H-132Z" fill="url(#wall)"/>
+      <path d="M0-190 L30-128 L10-120 L-12-132 L-30-128Z" fill="#fbf7ee"/>
+      <path d="M-170 160 L-150 120 L-128 150 L-110 130 L-88 160Z M170 160 L150 118 L130 148 L110 132 L92 160Z" fill="#fbf7ee"/>
+      <g stroke="#7d5a40" stroke-width="2" opacity=".5"><line x1="-100" y1="60" x2="100" y2="60"/><line x1="-70" y1="0" x2="70" y2="0"/><line x1="-40" y1="-60" x2="40" y2="-60"/></g>
+      <circle cx="0" cy="-60" r="58" fill="url(#glow)" class="winglow"/>
+      <g class="win" id="win1" data-on="1"><path d="M-30-40 L0-96 L30-40Z" fill="#ffd784"/><path d="M0-96 V-40 M-15-68 H15" stroke="#5a3b28" stroke-width="4"/></g>
+      <g class="win" id="win2" data-on="1"><rect x="-74" y="30" width="44" height="50" rx="4" fill="#ffd784"/><path d="M-52 30V80 M-74 55H-30" stroke="#5a3b28" stroke-width="4"/></g>
+      <g class="win" id="win3" data-on="1"><rect x="30" y="30" width="44" height="50" rx="4" fill="#ffd784"/><path d="M52 30V80 M30 55H74" stroke="#5a3b28" stroke-width="4"/></g>
+      <rect x="-20" y="96" width="40" height="64" rx="6" fill="#5a3b28"/><circle cx="12" cy="130" r="3" fill="#E7C88E"/>
+      <path d="M-34 160 H34 L40 168 H-40Z" fill="#7d5a40"/>
+      <g id="lights"></g>
+    </g>
+    <g class="trees-front">
+      <g class="tree sway" data-tree="1" transform="translate(300 470) scale(1.25)"><use href="#pine"/></g>
+      <g class="tree sway s2" data-tree="2" transform="translate(395 492) scale(.95)"><use href="#pine"/></g>
+      <g class="tree sway s3" data-tree="3" transform="translate(860 478) scale(1.15)"><use href="#pine"/></g>
+      <g class="tree sway" data-tree="4" transform="translate(950 500) scale(.9)"><use href="#pine"/></g>
+    </g>
+    <image id="peeker" href="img/raccoon.png" x="830" y="430" width="56" height="56" opacity="0"/>
+  </svg>
+  <div class="hero-copy">
+    <h1>The Cabin Club</h1>
+    <p class="tag">Seven friends. One little cabin.</p>
+    <p class="when">December 18–20, 2026 · Berkeley, Ontario</p>
+    <div class="countdown" id="countdown" aria-live="polite"></div>
+    <div class="hero-tools">
+      <button class="tagbtn" id="soundBtn" aria-pressed="false">Fireplace sound: off</button>
+      <button class="tagbtn" id="motionBtn" aria-pressed="false">Less motion: off</button>
+      <span class="me-chip" id="meChip"></span>
+    </div>
+  </div>
+</header>
+
+<!-- ===== TABS ===== -->
+<nav class="tabs" id="tabs" aria-label="Cabin rooms">
+  <div class="tab-row" id="tabRow">
+    <a href="#home" class="tabtag" data-tab="home"><img src="img/cabin.png" alt=""><span>Home</span><b class="badge"></b></a>
+    <a href="#chat" class="tabtag" data-tab="chat"><img src="img/envelope.png" alt=""><span>Chat</span><b class="badge"></b></a>
+    <a href="#groceries" class="tabtag" data-tab="groceries"><img src="img/basket.png" alt=""><span>Groceries</span><b class="badge"></b></a>
+    <a href="#kitchen" class="tabtag" data-tab="kitchen"><img src="img/hotpot.png" alt=""><span>Kitchen</span><b class="badge"></b></a>
+    <a href="#plans" class="tabtag" data-tab="plans"><img src="img/map.png" alt=""><span>Plans</span><b class="badge"></b></a>
+    <a href="#fun" class="tabtag" data-tab="fun"><img src="img/controller.png" alt=""><span>Fun</span><b class="badge"></b></a>
+    <a href="#packing" class="tabtag" data-tab="packing"><img src="img/backpack.png" alt=""><span>Packing</span><b class="badge"></b></a>
+    <a href="#money" class="tabtag" data-tab="money"><img src="img/receipt.png" alt=""><span>Money</span><b class="badge"></b></a>
+    <a href="#memories" class="tabtag" data-tab="memories"><img src="img/camera.png" alt=""><span>Memories</span><b class="badge"></b></a>
+    <a href="#info" class="tabtag" data-tab="info"><img src="img/signpost.png" alt=""><span>Info</span><b class="badge"></b></a>
+    <span class="perch" id="perch" aria-hidden="true"></span>
+  </div>
+</nav>
+
+<div class="status-line" id="statusLine" hidden></div>
+
+<main>
+<!-- ===== HOME ===== -->
+<div class="tabpane" data-pane="home">
+<section class="band ready-band">
+  <div class="ready-wrap">
+    <div class="woodsign ready" id="ready"></div>
+    <aside class="gazette" id="gazette"></aside>
+  </div>
+  <div class="install-card" id="install" hidden></div>
+  <div class="home-row">
+    <div class="tip paper" id="tip" hidden></div>
+    <div class="mine" id="mine"></div>
+  </div>
+</section>
+<section class="band crew-band" id="crew">
+  <div class="sign-head"><h2>The Cabin Crew</h2><p class="hand">Tap a critter to make it do its thing. Tap its name tag for its field guide.</p></div>
+  <div class="board welcome">
+    <div class="board-title">Welcome to camp, critters!</div>
+    <div class="crew-grid" id="crewGrid"></div>
+  </div>
+
+  <div class="sign-head small" id="parking"><h3>The Woodland Parking Lot</h3><p class="hand">Drag a critter into a car, or tap a critter and then tap a car.</p></div>
+  <div class="lot">
+    <div class="lot-top">
+      <div class="waiting" id="waiting" data-drop="wait"></div>
+      <div class="lot-sum" id="lotSum"></div>
+    </div>
+    <div class="cars" id="cars"></div>
+    <p class="fine">Destination: Elderado A-Frame Chalet · 600283 Sideroad 50 North, Berkeley, ON N0H 1C0 · <a href="https://www.airbnb.ca/rooms/1305779435940296198" target="_blank" rel="noopener">Airbnb listing</a>. Times are planning estimates, not traffic predictions.</p>
+  </div>
+</section>
+
+</div>
+<!-- ===== CHAT ===== -->
+<div class="tabpane" data-pane="chat" hidden>
+<section class="band chat-band" id="chat">
+  <div class="sign-head"><h2>The Campfire Chat</h2><p class="hand">Pin a note about anything. Polls, plans, questions, chaos.</p></div>
+  <div class="cork-frame">
+    <div class="cork">
+      <form class="composer paper" id="composer" data-form="post">
+        <div class="seg" role="tablist" id="postKind">
+          <button type="button" class="on" data-kind="note">Note</button><button type="button" data-kind="poll">Poll</button><button type="button" data-kind="task">Task request</button>
+        </div>
+        <label class="sr" for="postText">Message</label>
+        <textarea id="postText" name="text" rows="3" maxlength="2000" placeholder="Scribble a note for the crew…"></textarea>
+        <div class="mentions" id="mentionChips"></div>
+        <div class="poll-build" id="pollBuild" hidden>
+          <input name="pollq" placeholder="Poll question (e.g. Saturday breakfast?)" maxlength="200">
+          <div id="pollOpts"></div>
+          <div class="row"><button type="button" class="btn ghost sm" id="addOpt">+ Option</button><label class="chk"><input type="checkbox" name="multi"> Allow several picks</label></div>
+        </div>
+        <div class="task-build" id="taskBuild" hidden>
+          <label>Ask who? <select name="assignee" id="taskWho"></select></label>
+        </div>
+        <div class="row wrap c-extra">
+          <input name="link" type="url" placeholder="Link (optional, https://…)" maxlength="500">
+          <label class="btn ghost sm file" id="postPhotoLbl">Add photo<input type="file" name="photo" accept="image/*" hidden></label>
+          <span class="fine" id="postPhotoName"></span>
+          <button class="btn" type="submit">Pin it!</button>
+        </div>
+      </form>
+      <div class="chat-tools">
+        <div class="seg" id="chatFilter"><button class="on" data-f="latest">Latest</button><button data-f="pinned">Pinned</button><button data-f="unread">Unread</button><button data-f="decided">Decisions</button><button data-f="polls">Polls</button><button data-f="tasks">Tasks</button></div>
+        <input type="search" id="chatSearch" placeholder="Search notes…" aria-label="Search notes">
+        <button class="envelope" id="markRead" title="Mark all read"><span class="env"></span><b id="unreadCount">0</b></button>
+      </div>
+      <div class="notes" id="notes"></div>
+      <img class="raccoon-peek" id="racPeek" src="img/raccoon.png" alt="">
+    </div>
+  </div>
+</section>
+
+</div>
+<!-- ===== GROCERIES ===== -->
+<div class="tabpane" data-pane="groceries" hidden>
+<section class="band gro-band" id="groceries">
+  <div class="sign-head"><h2>The Snack &amp; Supply Stash</h2><p class="hand">Suggestions, not orders. Edit freely.</p></div>
+  <div class="clipboard">
+    <div class="clip"></div>
+    <div class="sheet lined">
+      <div class="gro-head">
+        <div class="progress"><div class="bar" id="groBar"></div><span id="groTxt"></span></div>
+        <div class="seg" id="groFilter"><button class="on" data-f="all">All</button><button data-f="todo">To buy</button><button data-f="done">Bought</button><button data-f="mine">Mine</button></div>
+        <select id="groWhere" aria-label="Filter by store"><option value="">Any store</option></select>
+      </div>
+      <form class="gro-add" data-form="gro">
+        <input name="name" placeholder="Add an item…" maxlength="120" required>
+        <select name="cat" id="groCat" aria-label="Category"></select>
+        <button class="btn">Add</button>
+        <details class="more-f"><summary>+ quantity, store, price</summary><div class="row wrap">
+          <input name="qty" placeholder="Qty" maxlength="12" class="xs">
+          <input name="unit" placeholder="Unit" maxlength="12" class="xs">
+          <select name="where" id="groWhereAdd" aria-label="Store"></select>
+          <input name="price" placeholder="$ est." inputmode="decimal" class="xs">
+        </div></details>
+      </form>
+      <div id="groList"></div>
+      <div class="cooler-note">Cooler rule: frozen hot-pot ingredients ride in an insulated cooler with frozen ice packs. Keep perishables at 4°C or colder.</div>
+      <details class="diet" data-keep="diet"><summary>Dietary notes &amp; allergies (voluntary)</summary><div id="dietList"></div></details>
+    </div>
+  </div>
+</section>
+
+</div>
+<!-- ===== MAP ===== -->
+<div class="tabpane" data-pane="plans" hidden>
+<section class="band map-band" id="map">
+  <div class="sign-head"><h2>Our Little Adventure Map</h2><p class="hand">Tick things off and watch the trail fill in.</p></div>
+  <div class="foldable" data-x="map">
+    <div class="trailmap" id="trail"></div>
+    <div class="days" id="days"></div>
+    <p class="fine">Blue Mountain Village: <a href="https://www.bluemountainvillage.ca/" target="_blank" rel="noopener">official site</a> · <a href="https://bluemountainvillage.ca/events" target="_blank" rel="noopener">events calendar</a> · <a href="https://bluemountainvillage.ca/holiday-magic" target="_blank" rel="noopener">Holiday Magic</a>. Check hours and events there before you go.</p>
+  </div>
+</section>
+
+</div>
+<!-- ===== KITCHEN ===== -->
+<div class="tabpane" data-pane="kitchen" hidden>
+<section class="band kitchen-band" id="kitchen">
+  <div class="sign-head"><h2>The Cabin Kitchen</h2><p class="hand">Low effort, high cozy.</p></div>
+  <div class="foldable" data-x="kitchen">
+    <div class="kgrid">
+      <div class="potluck">
+        <h3 class="hand-h">Friday potluck table</h3>
+        <p class="fine">Easy is perfect: Costco meals, takeout, frozen pizza, salads, snacks.</p>
+        <div class="table-top" id="potTable"></div>
+        <div id="potWarn"></div>
+        <form class="row wrap" data-form="potluck">
+          <select name="k" id="potWho" aria-label="Who"></select>
+          <input name="dish" placeholder="What are you bringing?" maxlength="80" required>
+          <select name="cat" id="potCat"></select>
+          <button class="btn">Bring it</button>
+        </form>
+        <div class="nametags" id="nameTags"></div>
+      </div>
+      <div class="chalk" id="chalk"></div>
+    </div>
+    <div class="hotpot-wrap">
+      <div class="hotpot-art" id="hotpotArt"></div>
+      <div class="hotpot-side paper">
+        <h3 class="hand-h">Saturday hot pot <span class="pill ok">Confirmed</span></h3>
+        <div id="hotpotLists"></div>
+        <h4>Who's on what</h4>
+        <div id="hotpotJobs" class="jobs"></div>
+      </div>
+      <img src="img/mug.png" class="mug" id="mug" alt="Mug of hot chocolate" title="Hot chocolate">
+    </div>
+    <div class="resto">
+      <h3 class="hand-h">Sunday lunch near Blue Mountain Village</h3>
+      <form class="row wrap" data-form="resto">
+        <input name="name" placeholder="Restaurant" maxlength="80" required>
+        <button class="btn">Pin it</button>
+        <details class="more-f"><summary>+ cuisine, price, link, notes</summary><div class="row wrap">
+        <input name="cuisine" placeholder="Cuisine" maxlength="40" class="sm">
+        <input name="price" placeholder="$$ / person" maxlength="20" class="xs">
+        <input name="diet" placeholder="Dietary info" maxlength="60" class="sm">
+        <input name="link" type="url" placeholder="https://link" maxlength="400" class="sm">
+        <input name="note" placeholder="Comment" maxlength="140">
+        </div></details>
+      </form>
+      <div class="resto-board" id="restoBoard"></div>
+    </div>
+  </div>
+</section>
+
+</div>
+<!-- ===== FUN ===== -->
+<div class="tabpane" data-pane="fun" hidden>
+<div class="subnav" id="funNav"><button data-act="sub" data-t="radio-sec"><img src="img/radio.png" alt="">Cabin Radio</button><button data-act="sub" data-t="games-sec"><img src="img/dice.png" alt="">Games Den</button><button data-act="sub" data-t="cup-sec"><img src="img/trophy.png" alt="">Cabin Cup</button></div>
+<section class="band radio-band" id="radio-sec">
+  <div class="sign-head"><h2>The Cabin Radio</h2><p class="hand">Suggest songs, vote, crown a DJ.</p></div>
+  <div class="foldable" data-x="radio">
+    <div class="radio-grid">
+      <div class="radio-box" id="radioBox"></div>
+      <div class="tapes paper">
+        <div class="seg wrap" id="moodTabs"></div>
+        <form class="row wrap" data-form="song">
+          <input name="title" placeholder="Song title" maxlength="100" required>
+          <input name="artist" placeholder="Artist" maxlength="80" class="sm">
+          <select name="mood" id="songMood"></select>
+          <button class="btn">Add</button>
+          <details class="more-f"><summary>+ paste a Spotify / Apple Music / YouTube link</summary><input name="link" type="url" placeholder="https://open.spotify.com/track/…" maxlength="400"></details>
+        </form>
+        <div id="songList"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== GAMES ===== -->
+<section class="band games-band" id="games-sec">
+  <div class="sign-head"><h2>The Games Den</h2><p class="hand">Tap "On the table" to put a game in the spinning wheel.</p></div>
+  <div class="foldable" data-x="games">
+    <div class="seg" id="gameKind"><button class="on" data-k="board">Board &amp; party games</button><button data-k="video">Video games</button></div>
+    <div class="shelf" id="shelf"></div>
+    <form class="row wrap paper pad" data-form="game">
+      <input name="name" placeholder="Add a game" maxlength="60" required>
+      <select name="kind"><option value="board">Board / party</option><option value="video">Video</option></select>
+      <button class="btn">Add to shelf</button>
+      <details class="more-f"><summary>+ players, time, what it needs</summary><div class="row wrap">
+      <input name="players" placeholder="Players" maxlength="30" class="sm">
+      <input name="dur" placeholder="Time" maxlength="20" class="xs">
+      <input name="equip" placeholder="Needs (cards, phones…)" maxlength="60" class="sm">
+      </div></details>
+    </form>
+    <div class="games-play">
+      <div class="wheel-box paper"><h3 class="hand-h">Spin the wheel</h3><div id="wheel"></div></div>
+      <div class="teams-box paper"><h3 class="hand-h">Fair teams</h3><div id="teams"></div></div>
+      <div class="gear-box paper"><h3 class="hand-h">Tech we're bringing</h3><div id="gear"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== CUP ===== -->
+<section class="band cup-band" id="cup-sec">
+  <div class="sign-head"><h2>The Cabin Cup</h2><p class="hand">Friendly points. Wholesome trophies only.</p></div>
+  <div class="foldable" data-x="cup">
+    <div class="trophy-board board" id="cupBoard"></div>
+    <div class="cup-forms">
+      <form class="paper pad" data-form="points"><h4>Record points</h4>
+        <div class="row wrap"><select name="k" class="cupWho"></select><input name="pts" type="number" step="1" min="-10" max="50" value="1" class="xs" aria-label="Points"><input name="event" placeholder="Game or event" maxlength="40" class="sm"><input name="reason" placeholder="Why? (optional)" maxlength="80"><button class="btn">Award</button></div>
+      </form>
+      <form class="paper pad" data-form="award"><h4>Stamp an achievement</h4>
+        <div class="row wrap"><select name="k" class="cupWho"></select><select name="preset" id="awardPreset"></select><input name="title" placeholder="…or invent one" maxlength="40" class="sm"><button class="btn">Stamp it</button></div>
+      </form>
+      <div class="paper pad"><h4>Results log</h4><div id="cupLog"></div><button class="btn" id="ceremonyBtn">Start the awards ceremony</button></div>
+    </div>
+  </div>
+</section>
+
+</div>
+<!-- ===== PACKING ===== -->
+<div class="tabpane" data-pane="packing" hidden>
+<section class="band pack-band" id="packing">
+  <div class="sign-head"><h2>The Packing Station</h2><p class="hand">Your bag, everyone's bags, and the group gear.</p></div>
+  <div class="foldable" data-x="packing">
+    <div class="luggage-row" id="bagTags"></div>
+    <div class="pack-grid">
+      <div class="backpack" id="myBag"></div>
+      <div class="paper pad"><h3 class="hand-h">Group gear</h3>
+        <form class="row" data-form="gpack"><input name="text" placeholder="Add group item" maxlength="80" required><button class="btn">Add</button></form>
+        <div id="groupPack"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div>
+<!-- ===== MONEY ===== -->
+<div class="tabpane" data-pane="money" hidden>
+<section class="band money-band" id="receipts">
+  <div class="sign-head"><h2>The Receipt Book</h2><p class="hand">Who paid, who owes, all in CAD.</p></div>
+  <div class="foldable" data-x="receipts">
+    <div class="money-grid">
+      <form class="notebook" data-form="expense">
+        <h4>New receipt</h4>
+        <input name="desc" placeholder="What was it?" maxlength="80" required>
+        <div class="row"><input name="amt" inputmode="decimal" placeholder="Amount $" required class="sm"><input name="date" type="date" class="sm"></div>
+        <div class="row"><label>Paid by <select name="paid" id="expPaid"></select></label><label>Category <select name="cat" id="expCat"></select></label></div>
+        <div class="fine">Shared by:</div>
+        <div class="among" id="expAmong"></div>
+        <div class="seg sm" id="expSplit"><button type="button" class="on" data-s="equal">Split equally</button><button type="button" data-s="custom">Custom amounts</button></div>
+        <div id="expCustom" hidden></div>
+        <label class="btn ghost sm file" id="rcptLbl">Receipt photo<input type="file" name="rcpt" accept="image/*" hidden></label> <span class="fine" id="rcptName"></span>
+        <button class="btn">Write it down</button>
+      </form>
+      <div class="ledger notebook">
+        <h4>Balances</h4><div id="balances"></div>
+        <h4>Suggested settle-ups</h4><div id="settle"></div>
+      </div>
+    </div>
+    <div class="receipts" id="expList"></div>
+    <details class="paper pad" data-keep="settlehist"><summary>Settlement history</summary><div id="settleHist"></div></details>
+  </div>
+</section>
+
+</div>
+<!-- ===== MEMORIES ===== -->
+<div class="tabpane" data-pane="memories" hidden>
+<section class="band photo-band" id="photos">
+  <div class="sign-head"><h2>Guestbook &amp; Photo Wall</h2><p class="hand">Private to the crew.</p></div>
+  <div class="foldable" data-x="photos">
+    <form class="row wrap paper pad" data-form="photo" id="photoForm">
+      <label class="btn ghost file">Choose photo<input type="file" name="file" accept="image/*" hidden></label><span class="fine" id="photoName"></span>
+      <input name="caption" placeholder="Caption" maxlength="120">
+      <button class="btn">Pin to the string</button>
+    </form>
+    <div class="string-wall"><div class="string-scroll" id="polaroids"></div></div>
+    <div class="guest-grid">
+      <div class="quote-card" id="quoteCard"></div>
+      <div class="paper pad"><h3 class="hand-h">Guestbook &amp; memories</h3>
+        <form class="row wrap" data-form="guest">
+          <select name="kind"><option value="msg">Guestbook note</option><option value="quote">Funny quote</option><option value="memory">Favourite memory</option></select>
+          <select name="who" id="quoteWho" aria-label="Who said it"></select>
+          <input name="text" placeholder="Write something…" maxlength="280" required>
+          <button class="btn">Add</button>
+        </form>
+        <div id="guestList"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div>
+<!-- ===== INFO ===== -->
+<div class="tabpane" data-pane="info" hidden>
+<section class="band info-band" id="info">
+  <div class="sign-head"><h2>Cabin Info &amp; Winter Safety</h2></div>
+  <div class="foldable" data-x="info">
+    <div class="info-grid">
+      <div class="signpost" id="infoPost"></div>
+      <div class="paper pad"><h3 class="hand-h">Sleeping arrangements</h3><div id="sleep"></div></div>
+      <div class="paper pad"><h3 class="hand-h">Reminders</h3><div id="reminders"></div></div>
+    </div>
+  </div>
+</section>
+</div>
+</main>
+
+<footer class="foot">
+  <img src="img/squirrel.png" alt="A squirrel with a message" id="squirrel" title="Psst">
+  <div id="campfire" class="campfire"></div>
+  <p>The Cabin Club · made for seven critters · December 2026</p>
+  <div id="leaderCard" hidden></div>
+  <button class="set-link" id="signOut" hidden onclick="cabinSignOut()">Sign out</button>
+  <p class="fine">Critter art: Microsoft Fluent Emoji (MIT licence), plus a dozen faces drawn to match (including one very wintery stoat).</p>
+</footer>
+
+<button class="fab" id="fab" aria-label="Quick add" aria-expanded="false"><svg viewBox="0 0 40 40" width="30" height="30"><path d="M8 32l3-10L26 7l7 7-15 15z" fill="#E7C88E" stroke="#654735" stroke-width="2.5" stroke-linejoin="round"/><path d="M8 32l3-10 7 7z" fill="#F5EEDC" stroke="#654735" stroke-width="2.5" stroke-linejoin="round"/><path d="M26 7l7 7" stroke="#D7A5A0" stroke-width="5"/></svg></button>
+<div class="fab-menu" id="fabMenu" hidden>
+  <button data-go="chat" data-f="#postText">New chat note</button><button data-go="groceries" data-f=".gro-add input[name=name]">Grocery item</button><button data-go="plans" data-f="[data-form=itinAdd] input[name=text]">Activity</button><button data-go="packing" data-f="[data-form=packAdd] input[name=text]">Packing item</button><button data-go="money" data-f="[data-form=expense] input[name=desc]">Receipt</button>
+</div>
+
+<div class="overlay" id="overlay" hidden><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="fx" id="fx" aria-hidden="true"></div>
+<div class="wave" id="wave" aria-live="polite"></div>
+<div class="walker-lane" id="lane" aria-hidden="true"></div>
+
+<script src="js/data.js"></script>
+<script src="js/core.js"></script>
+<script src="js/crew.js"></script>
+<script src="js/chat.js"></script>
+<script src="js/plan.js"></script>
+<script src="js/fun.js"></script>
+<script src="js/money.js"></script>
+<script src="js/ux.js"></script>
+<script src="js/v3.js"></script>
+<script src="js/admin.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
