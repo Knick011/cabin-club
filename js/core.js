@@ -43,6 +43,7 @@ function paint(el,html){
 var SUBS={crew:{},seats:{},cars:{},posts:{order:['ts','desc'],limit:400},gro:{coll:'groceries'},itin:{},potluck:{},meals:{},
   resto:{coll:'restaurants'},songs:{},games:{},gear:{},points:{},awards:{},packing:{},gpack:{},expenses:{},settles:{},
   photos:{},guest:{},feed:{order:['ts','desc'],limit:30},config:{}};
+if(window.CABIN_STANDALONE)SUBS.moves={};
 var loadTimer=null;
 function subscribe(key){
   var o=SUBS[key],q=S.db.collection(o.coll||key);
@@ -52,6 +53,7 @@ function subscribe(key){
     S.d[key]=snap.docs.map(function(d){return Object.assign({id:d.id},d.data());});
     if(!snap.metadata.fromCache)S.loaded[key]=true;
     if(key==='crew')rebuildCrew();
+    if((key==='crew'||key==='moves')&&!S.me&&$('#modal .entrance'))openEntrance();
     if(key==='config'){S.cfg={};S.d.config.forEach(function(c){S.cfg[c.id]=c;});}
     if(key==='feed'&&prev)feedArrivals(prev,S.d.feed);
     if(Object.keys(SUBS).every(function(k){return S.loaded[k];})){clearTimeout(loadTimer);status('');}
@@ -102,7 +104,7 @@ function rebuildCrew(){
     if(S.isOwner&&best.nihith&&best.nihith.id!=='owner'&&!S.ui.migrating)moveNihithToOwner(best.nihith);
   }
   S.me=mine;
-  if(S.me!==prevMe){renderAll();setPresence();}
+  if(S.me!==prevMe){renderAll();setPresence();if(!prevMe&&S.me&&$('#modal .entrance')){closeModal();toast('You\u2019re in, '+nm(S.me)+'!');}}
   if(S.loaded.crew&&S.uid&&!S.readOnly&&!S.ui.entranceShown){
     if(!S.me){S.ui.entranceShown=true;setTimeout(openEntrance,150);}
     else if(!lsGet('cc-device-ok',false)&&!window.CABIN_STANDALONE){S.ui.entranceShown=true;setTimeout(confirmDevice,150);}
@@ -247,10 +249,10 @@ function tickCountdown(){
 /* ---- identity: camp entrance ---- */
 function openEntrance(){
   if(!S.uid){toast('Sign in to claude.ai to claim your critter.');return;}
-  var taken=S.claim;
-  openModal('<div class="entrance"><img src="img/cabin.png" alt="" width="70"><h2>Welcome to camp! Who just arrived?</h2><p>'+(window.CABIN_STANDALONE?'Tap your own critter. Once you pick, it\u2019s locked to this phone.':'Pick your own critter. It gets linked to your claude.ai account, so nobody else can sign in as you.')+'</p><div class="grid">'+
-    CREW.map(function(c){var t=S.prof[c.k]&&S.prof[c.k].id!==S.uid&&!(window.CABIN_STANDALONE&&c.k==='nihith');return '<button data-act="claim" data-k="'+c.k+'"'+(t?' disabled':'')+'>'+av(c.k)+'<br>'+esc(c.name)+'<small>'+(t?'already here':esc(prof(c.k).nick))+'</small></button>';}).join('')+
-    '</div><p class="fine">Picked the wrong one? Ask Nihith to fix it.</p></div>');
+  var req=window.CABIN_STANDALONE?list('moves').find(function(m){return m.uid===S.uid;}):null,tip=window.CABIN_STANDALONE&&!req?deviceTip():'';
+  openModal('<div class="entrance"><img src="img/cabin.png" alt="" width="70"><h2>'+(req?'Almost there!':'Welcome to camp! Who just arrived?')+'</h2><p>'+(req?'Nihith just needs to okay moving '+esc(nm(req.id))+' to this phone. This opens by itself once he does.':window.CABIN_STANDALONE?'Tap your own critter. Once you pick, it\u2019s locked to this phone.':'Pick your own critter. It gets linked to your claude.ai account, so nobody else can sign in as you.')+'</p>'+(tip?'<p class="ent-tip">'+tip+'</p>':'')+'<div class="grid">'+
+    CREW.map(function(c){var t=S.prof[c.k]&&S.prof[c.k].id!==S.uid&&!(window.CABIN_STANDALONE&&c.k==='nihith'),w=req&&req.id===c.k;return '<button data-act="claim" data-k="'+c.k+'"'+(t&&!window.CABIN_STANDALONE?' disabled':'')+(t?' class="taken"':'')+'>'+av(c.k)+'<br>'+esc(c.name)+'<small>'+(w?'waiting for Nihith':t?'already here':esc(prof(c.k).nick))+'</small></button>';}).join('')+
+    '</div><p class="fine">'+(window.CABIN_STANDALONE?'Already picked on another phone? Tap your critter anyway and Nihith can move it here.':'Picked the wrong one? Ask Nihith to fix it.')+'</p></div>');
 }
 function confirmDevice(){
   openModal('<div class="entrance"><h2>Welcome to the cabin!</h2><p>On this account you\u2019re checked in as:</p><div style="margin:12px 0">'+av(S.me,'idle').replace('class="av ','style="--s:120px" class="av ')+'</div><h2>'+esc(nm(S.me))+'</h2><div class="row" style="justify-content:center;margin-top:12px"><button class="btn" data-act="deviceYes">Yes, that\u2019s me</button><button class="btn ghost" data-act="switchMe">Not me, switch</button></div></div>',function(){lsSet('cc-device-ok',true);});
@@ -266,7 +268,20 @@ function adminTakeNihith(){
     :S.db.doc('crew/owner').set({char:'nihith',since:Date.now(),animal:prof('nihith').animal,nick:prof('nihith').nick,scarf:prof('nihith').scarf,hat:'none',acc:'none',status:'',snack:'',bio:''});
   go.then(function(){rebuildCrew();renderAll();closeModal();toast('Welcome back, Nihith!');},function(e){S.ui.migrating=false;wErr(e);});
 }
+function deviceTip(){
+  var ua=navigator.userAgent,st=navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+  if(/Instagram|FBAN|FBAV|FB_IAB|Line\/|Snapchat|musical_ly|TikTok/i.test(ua))return 'Open this link in Safari or Chrome first. In-app browsers like Instagram can forget who you are.';
+  if(!st&&(/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)))return '<b>On iPhone?</b> Add the cabin to your Home Screen first (Share, then Add to Home Screen) and pick your critter there. Safari and the Home Screen app don\u2019t share memory.';
+  return '';
+}
+function askMove(k){
+  ask(nm(k)+' is already picked','That\u2019s me, move it here','If you picked '+nm(k)+' on another phone, or in Safari before adding the app, Nihith can move it to this one. Your outfit and status come along.','Go back').then(function(y){
+    if(!y){openEntrance();return;}
+    setDoc('moves/'+k,{uid:S.uid,at:Date.now()}).then(function(){openEntrance();toast('Asked Nihith. This opens by itself once he okays it.');},function(){openEntrance();});
+  });
+}
 function claim(k,sure){
+  if(window.CABIN_STANDALONE&&k!=='nihith'&&S.prof[k]&&S.prof[k].id!==S.uid){if(!S.me)askMove(k);else toast(nm(k)+' is already here!');return;}
   if(window.CABIN_STANDALONE&&k==='nihith'&&deviceOK()){adminTakeNihith();return;}
   if(typeof ADMIN_CHAR!=='undefined'&&k===ADMIN_CHAR&&!deviceOK()){askAdminPassword(function(){claim(k,true);});return;}
   if(window.CABIN_STANDALONE&&!sure&&k!==ADMIN_CHAR){ask('You\u2019re '+nm(k)+'?','Yes, I\u2019m '+nm(k),'Your critter is locked to this phone once you pick it.','Go back').then(function(y){if(y)claim(k,true);else openEntrance();});return;}

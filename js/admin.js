@@ -63,13 +63,42 @@ function openLeaderTools(){
   if(!isAdmin())return;
   openModal('<h2>Cabin settings</h2><p class="fine">Changes here happen for everyone. Red ones ask you to type RESET first.</p>'+
     '<div class="lt-sec"><h3 class="hand-h">Photo backup</h3><p class="fine">Photos already live in the cabin’s cloud storage, so refreshing never loses them. This saves a copy of all of them to your phone or computer as one zip file.</p><button class="btn" data-act="zipPhotos">Download all photos ('+list('photos').length+')</button></div>'+
-    '<div class="lt-sec"><h3 class="hand-h">Critters</h3><p class="fine">Release a critter if someone picked the wrong one or got a new phone. They can then pick again.</p><div class="lt-crit">'+CREW.filter(function(c){return c.k!==ADMIN_CHAR;}).map(function(c){var doc=S.prof[c.k];return '<div class="lt-c">'+av(c.k)+'<b>'+esc(c.name)+'</b>'+(doc?'<button class="btn sm ghost" data-act="release" data-k="'+c.k+'">Release</button>':'<span class="fine">not picked yet</span>')+'</div>';}).join('')+'</div></div>'+
+    '<div class="lt-sec"><h3 class="hand-h">Critters</h3><div id="ltCrit">'+critBlock()+'</div></div>'+
     '<div class="lt-sec"><h3 class="hand-h">Tidy up</h3><div class="lt-grid">'+RESET_ORDER.map(function(k){var r=RESETS[k];return '<div class="lt-item'+(r.big?' big':'')+'"><b>'+esc(r.t)+'</b><span>'+esc(r.d)+'</span><button class="btn sm '+(r.big?'':'ghost')+'" data-act="doReset" data-k="'+k+'">'+(k==='starters'?'Restore':'Reset')+'</button></div>';}).join('')+
     '<div class="lt-item big"><b>Fresh start: everything</b><span>Runs every reset except photos and critters, then restores the starter lists.</span><button class="btn sm" data-act="doReset" data-k="_all">Reset all</button></div></div></div>'+
     '<div class="lt-sec"><h3 class="hand-h">Password</h3>'+(S.isOwner?'<form class="row wrap" data-form="adminNewPw"><input name="pw" type="password" minlength="6" placeholder="New password (6+ characters)" required autocomplete="new-password"><button class="btn sm">Change</button></form>':'<p class="fine">Only the cabin owner’s account can change the password.</p>')+
     (window.CABIN_STANDALONE?'<button class="btn sm ghost" data-act="adminLogout" style="margin-top:8px">Log out of Nihith on this device</button>':'<button class="btn sm ghost" data-act="forgetDevice" style="margin-top:8px">Lock settings on this device</button>')+'</div>');
 }
 ACT.leaderTools=openLeaderTools;
+function moveReqs(){return list('moves').filter(function(m){return m.id!==ADMIN_CHAR&&CREW.some(function(c){return c.k===m.id;});});}
+function critBlock(){
+  var reqs=moveReqs();
+  return (reqs.length?'<div class="lt-rq">'+reqs.map(function(m){return '<div class="lt-rqi">'+av(m.id)+'<div><b>'+esc(nm(m.id))+' wants to move to a new phone</b><span class="fine">Asked '+ago(m.at)+'. Only okay it if they told you.</span></div><div class="row"><button class="btn sm" data-act="approveMove" data-k="'+m.id+'">Move</button><button class="btn sm ghost" data-act="ignoreMove" data-k="'+m.id+'">No</button></div></div>';}).join('')+'</div>':'')+
+    '<p class="fine">Release a critter if someone picked the wrong one. They can then pick again.</p><div class="lt-crit">'+
+    CREW.filter(function(c){return c.k!==ADMIN_CHAR;}).map(function(c){var doc=S.prof[c.k];return '<div class="lt-c">'+av(c.k)+'<b>'+esc(c.name)+'</b>'+(doc?'<button class="btn sm ghost" data-act="release" data-k="'+c.k+'">Release</button>':'<span class="fine">not picked yet</span>')+'</div>';}).join('')+'</div>';
+}
+R.critBlock=function(){var el=$('#ltCrit');if(el)el.innerHTML=critBlock();};
+on(['crew','moves'],'critBlock');
+var seenReqs=null;
+R.moveNote=function(){
+  var ids=moveReqs().map(function(m){return m.id;});
+  if(seenReqs&&isAdmin()){ids.filter(function(k){return seenReqs.indexOf(k)<0;}).forEach(function(k){toast(nm(k)+' asked to move to a new phone. Okay it in Settings.');});}
+  if(S.loaded.moves)seenReqs=ids;
+};
+on(['moves','me'],'moveNote');
+ACT.approveMove=function(t){
+  if(!isAdmin())return;var k=t.dataset.k,req=list('moves').find(function(m){return m.id===k;}),doc=S.prof[k];if(!req)return;
+  if(S.claim[req.uid]&&S.claim[req.uid]!==k){toast('That phone already picked '+nm(S.claim[req.uid])+'. Release that one first.');return;}
+  if(!doc){S.db.doc('moves/'+k).delete().then(function(){toast(nm(k)+' is free now, so they can just pick it.');}).catch(wErr);return;}
+  ask('Move '+nm(k)+' to the new phone?','Move it','Their outfit and status come along. The old phone stops being '+nm(k)+'.','Cancel').then(function(y){
+    if(!y)return;var d=Object.assign({},doc);delete d.id;delete d.moveToken;
+    serial('crew/'+doc.id,function(){return S.db.doc('crew/'+doc.id).delete();})
+      .then(function(){return S.db.doc('crew/'+req.uid).set(d).catch(function(e){return S.db.doc('crew/'+doc.id).set(d).then(function(){throw e;});});})
+      .then(function(){return S.db.doc('moves/'+k).delete();})
+      .then(function(){toast(nm(k)+' moved to the new phone.');}).catch(wErr);
+  });
+};
+ACT.ignoreMove=function(t){if(!isAdmin())return;S.db.doc('moves/'+t.dataset.k).delete().catch(wErr);};
 ACT.doReset=function(t){
   if(!isAdmin())return;var k=t.dataset.k,r=RESETS[k],big=k==='_all'||(r&&r.big),title=k==='_all'?'Fresh start for everything':r.t;
   var go=function(){closeModal();
@@ -107,9 +136,10 @@ R.leader=function(){
   var el=$('#leaderCard');if(!el)return;
   if(S.me===ADMIN_CHAR&&!deviceOK()){el.hidden=false;paint(el,'<button class="set-link" data-act="unlockLeader">Settings</button>');return;}
   el.hidden=!isAdmin();if(el.hidden)return;
-  paint(el,'<button class="set-link" data-act="leaderTools">Settings</button>'+(window.CABIN_STANDALONE?'<button class="set-link" data-act="adminLogout">Log out</button>':''));
+  var n=window.CABIN_STANDALONE?moveReqs().length:0;
+  paint(el,'<button class="set-link" data-act="leaderTools">Settings'+(n?' <span class="set-dot">'+n+'</span>':'')+'</button>'+(window.CABIN_STANDALONE?'<button class="set-link" data-act="adminLogout">Log out</button>':''));
 };
-on(['me','crew','admin'],'leader');
+on(['me','crew','admin','moves'],'leader');
 ACT.unlockLeader=function(){askAdminPassword(function(){renderAll();openLeaderTools();});};
 
 /* Nihith can log out on a device and log back in anywhere with the password */

@@ -36,6 +36,7 @@
     .then(role)
     .then(function(r){
       owner=r==='owner';hideGate();
+      try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});}catch(e){}
       sb.channel('docs-live').on('postgres_changes',{event:'*',schema:'public',table:'docs'},function(pl){
         var row=pl.new&&pl.new.path?pl.new:null,old=pl.old||{};
         if(pl.eventType==='DELETE'){if(old.path){delete cache[old.path];emit(collOf(old.path));}return;}

@@ -965,3 +965,9 @@ body:not([data-tab=home]) .hero{background:linear-gradient(#0f2420,#203E36)}
 .lt-crit{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:8px}
 .lt-c{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid #e3d6bd;border-radius:12px;padding:6px 8px}
 .lt-c .av{--s:34px;flex:none}.lt-c b{flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lt-c .btn,.lt-c .fine{flex:none;margin:0}
+.entrance .grid button.taken{opacity:.55}
+.ent-tip{background:#fff6dc;border:2px dashed #e3c98a;border-radius:12px;padding:8px 10px;font-size:13px;text-align:left}
+.lt-rq{display:grid;gap:8px;margin-bottom:10px}
+.lt-rqi{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#fff6dc;border:2px solid #e3c98a;border-radius:12px;padding:8px}
+.lt-rqi .av{--s:34px;flex:none}.lt-rqi>div:nth-child(2){flex:1;min-width:150px}.lt-rqi b{display:block;font-size:14px}
+.set-dot{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:9px;background:#c0563c;color:#fff;font-size:11px;font-weight:700;padding:0 5px;margin-left:2px}
