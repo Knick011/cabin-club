@@ -962,6 +962,6 @@ body:not([data-tab=home]) .hero{background:linear-gradient(#0f2420,#203E36)}
 .install-card[hidden]{display:none}
 .install-card .inst-ic{width:52px;height:52px;border-radius:12px}
 .install-card div{flex:1}.install-card b{display:block;font:400 18px var(--head);color:var(--forest)}.install-card span{font-size:14px}
-.lt-crit{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px}
+.lt-crit{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:8px}
 .lt-c{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid #e3d6bd;border-radius:12px;padding:6px 8px}
-.lt-c .av{--s:34px}.lt-c b{flex:1;font-size:14px}
+.lt-c .av{--s:34px;flex:none}.lt-c b{flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lt-c .btn,.lt-c .fine{flex:none;margin:0}
