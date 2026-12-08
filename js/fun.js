@@ -30,7 +30,7 @@ function svc(){var v=lsGet('cc-svc','spotify');return SVC[v]?v:'spotify';}
 function linkKind(l){l=safeUrl(l);if(!l)return '';if(/open\.spotify\.com|spotify\.link/i.test(l))return 'spotify';if(/music\.apple\.com/i.test(l))return 'apple';if(/youtube\.com|youtu\.be/i.test(l))return 'ytm';return 'web';}
 function svcLink(s,v){var q=encodeURIComponent(s.title+' '+(s.artist||'')),l=safeUrl(s.link),k=linkKind(l);
   if(v==='spotify')return k==='spotify'?l:'https://open.spotify.com/search/'+q;
-  if(v==='apple')return k==='apple'?l:'https://music.apple.com/ca/search?term='+q;
+  if(v==='apple')return k==='apple'?l:(safeUrl(s.apple)||'https://music.apple.com/ca/search?term='+q);
   return k==='ytm'?l:'https://music.youtube.com/search?q='+q;}
 function songLine(s){return s.title+(s.artist?' - '+s.artist:'');}
 function copyText(txt,okMsg){
@@ -42,10 +42,57 @@ R.songs=function(){
   var v=svc(),ss=list('songs').filter(function(s){return S.ui.mood==='All'||s.mood===S.ui.mood;}).sort(function(a,b){return cnt(b.votes)-cnt(a.votes)||(a.ts||0)-(b.ts||0);});
   paint('songList','<div class="svc-pick"><span class="fine">I listen on:</span>'+Object.keys(SVC).map(function(k){return '<button class="svc '+k+(k===v?' on':'')+'" data-act="pickSvc" data-s="'+k+'">'+SVC[k].n+'</button>';}).join('')+'</div>'+
     (ss.length?ss.map(function(s){var mine=s.votes&&s.votes[S.me],n=cnt(s.votes),lk=linkKind(s.link);
-    return '<div class="tape'+(S.ui.selSong===s.id?' sel':'')+'" style="--tc:'+(MOOD_COL[s.mood]||'#E7C88E')+'" data-act="pickSong" data-id="'+s.id+'"><span class="cas"></span><div><div class="tt">'+esc(s.title)+(lk&&lk!=='web'?' <span class="lk '+lk+'">'+SVC[lk].n+' link</span>':'')+'</div><div class="ar">'+esc(s.artist)+' · '+esc(s.mood)+(s.by?' · from '+esc(nm(s.by)):'')+'</div>'+
+    return '<div class="tape'+(S.ui.selSong===s.id?' sel':'')+'" style="--tc:'+(MOOD_COL[s.mood]||'#E7C88E')+'" data-act="pickSong" data-id="'+s.id+'"><span class="cas'+(s.art&&safeUrl(s.art)?' art" style="background-image:url(\''+esc(safeUrl(s.art))+'\')':'')+'"></span><div><div class="tt">'+esc(s.title)+(lk&&lk!=='web'?' <span class="lk '+lk+'">'+SVC[lk].n+' link</span>':'')+'</div><div class="ar">'+esc(s.artist)+' · '+esc(s.mood)+(s.by?' · from '+esc(nm(s.by)):'')+'</div>'+
       '<div class="tape-acts"><a class="addto '+v+'" href="'+esc(svcLink(s,v))+'" target="_blank" rel="noopener">+ Add in '+SVC[v].n+'</a><button class="icon" data-act="songShare" data-id="'+s.id+'">Share</button></div></div>'+
       '<div class="side"><button class="btn sm '+(mine?'green':'ghost')+'" data-act="songVote" data-id="'+s.id+'" aria-label="Vote for '+esc(s.title)+'">♥ '+n+'</button>'+((s.by===S.me||S.isOwner)?'<button class="icon" data-act="songDel" data-id="'+s.id+'" aria-label="Remove">✕</button>':'')+'</div></div>';}).join(''):'<div class="empty"><img src="img/radio.png" alt="">'+EMPTY.songs+'</div>'));
 };
+/* ---- adding a song: look it up in Apple's free song search so it gets an exact Apple Music link,
+   tidy spelling and album art (falls back to what was typed if there's no match or no signal) ---- */
+function normS(x){return String(x||'').toLowerCase().replace(/\(.*?\)|\[.*?\]|feat\..*$|[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();}
+function findTrack(title,artist){
+  if(!navigator.onLine)return Promise.resolve(null);
+  var ctl=window.AbortController?new AbortController():null,to=setTimeout(function(){if(ctl)ctl.abort();},6000);
+  return fetch('https://itunes.apple.com/search?entity=song&limit=8&country=ca&term='+encodeURIComponent(title+' '+(artist||'')),ctl?{signal:ctl.signal}:{})
+    .then(function(r){return r.json();}).then(function(j){
+      var T=normS(title),A=normS(artist),best=null,bs=0;
+      (j.results||[]).forEach(function(t,i){
+        var tn=normS(t.trackName),an=normS(t.artistName),sc=0;
+        if(tn===T)sc+=4;else if(tn.indexOf(T)===0||T.indexOf(tn)===0)sc+=2;else return;
+        if(A){if(an===A)sc+=4;else if(an.indexOf(A)>=0||A.indexOf(an)>=0)sc+=2;else return;}
+        if(/live|karaoke|instrumental|remix/i.test(t.trackName)&&!/live|karaoke|instrumental|remix/i.test(title))sc-=2;
+        sc-=i*0.1;if(sc>bs){bs=sc;best=t;}
+      });
+      return best&&best.trackViewUrl?best:null;
+    }).catch(function(){return null;}).then(function(x){clearTimeout(to);return x;});
+}
+function appleBits(t){return {apple:String(t.trackViewUrl).replace(/[?&]uo=\d+/,''),art:String(t.artworkUrl100||'').replace('100x100','200x200')};}
+FORMS.song=function(f){
+  if(!S.me){openEntrance();return;}
+  var title=f.title.value.trim(),artist=f.artist.value.trim(),mood=f.mood.value||'Cozy Cabin',link=f.link?f.link.value.trim():'';
+  if(!title){toast('Type a song title first.');return;}
+  if(link&&!safeUrl(link)){toast('Links need to start with https://');return;}
+  var dup=list('songs').find(function(x){return normS(x.title)===normS(title)&&(!artist||!x.artist||normS(x.artist)===normS(artist));});
+  if(dup){toast('That one\u2019s already on the list. Give it a \u2665 instead!');S.ui.selSong=dup.id;mark('songs');return;}
+  var btn=f.querySelector('.btn');btn.disabled=true;btn.textContent='Adding…';
+  findTrack(title,artist).then(function(t){
+    var d={title:t?t.trackName:title,artist:t?t.artistName:artist,mood:mood,link:link,votes:{}};
+    if(t)Object.assign(d,appleBits(t));else d.appleTried=true;
+    return addDoc('songs',d).then(function(){
+      f.reset();if(f.mood)f.mood.value=mood;
+      toast('\u266a '+d.title+' is on the list!');feed(nm(S.me)+' added '+d.title+(d.artist?' by '+d.artist:'')+' to the radio.');
+    });
+  }).catch(function(){}).then(function(){btn.disabled=false;btn.textContent='Add';});
+};
+/* songs added before this fix: quietly find their exact Apple Music links, a few at a time */
+var appleFixing=false;
+function fixOldSongs(){
+  if(appleFixing||!S.me||!navigator.onLine)return;
+  var todo=list('songs').filter(function(x){return !x.apple&&!x.appleTried&&linkKind(x.link)!=='apple';}).slice(0,15);
+  if(!todo.length)return;appleFixing=true;
+  todo.reduce(function(p,x){return p.then(function(){return findTrack(x.title,x.artist).then(function(t){
+    return S.db.doc('songs/'+x.id).update(t?appleBits(t):{appleTried:true}).catch(function(){});}).then(function(){return new Promise(function(r){setTimeout(r,700);});});});},Promise.resolve())
+  .then(function(){appleFixing=false;});
+}
 ACT.pickSvc=function(t){lsSet('cc-svc',t.dataset.s);mark('songs');mark('playlists');};
 ACT.songShare=function(t){var s=list('songs').find(function(x){return x.id===t.dataset.id;});if(!s)return;copyText('♪ '+songLine(s)+'\n'+svcLink(s,svc()),'Song copied. Paste it anywhere!');};
 R.playlists=function(){
@@ -66,6 +113,7 @@ document.addEventListener('change',function(e){var k=e.target.dataset&&e.target.
   if(v&&!(safeUrl(v)&&(k==='spotify'?/spotify\.(com|link)/i.test(v):/music\.apple\.com/i.test(v)))){toast('That doesn’t look like a '+SVC[k].n+' link.');return;}
   var p={};p[k]=v;mergeDoc('config/radio',p).then(function(){toast('Playlist link saved!');if(v)feed(nm(S.me)+' linked our '+SVC[k].n+' playlist.');});});
 on(['songs','crew','me'],'songs');
+setTimeout(fixOldSongs,6000);document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(fixOldSongs,3000);});
 R.djSign=function(){
   var s=list('songs').find(function(x){return x.id===S.ui.selSong;}),dj=cfg('radio').dj;
   $('#radioBox').classList.toggle('playing',!!s);

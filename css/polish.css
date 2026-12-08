@@ -237,3 +237,7 @@ html.snowing #perch .av .bust{animation:shiver 3.5s ease-in-out infinite}
 .pp-sw:focus-visible{outline:3px solid var(--honey);outline-offset:2px}
 .pp-entry{width:100%;margin-top:12px}
 #pushLink{margin-right:10px}
+
+/* ===== Radio: album covers on songs with an exact Apple Music match ===== */
+.tape .cas.art{width:40px;height:40px;border-radius:8px;background-size:cover;background-position:center;box-shadow:0 2px 4px #0003;flex:none}
+.tape .cas.art::before,.tape .cas.art::after{display:none}
