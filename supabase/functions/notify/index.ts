@@ -11,8 +11,27 @@ function secretKey(): string {
   try { const k = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}").default; if (k) return k; } catch { /* use the classic key */ }
   return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 }
-const db = createClient(SB_URL, secretKey(), { auth: { persistSession: false, autoRefreshToken: false } });
-webpush.setVapidDetails(APP, Deno.env.get("VAPID_PUBLIC_KEY") ?? "", Deno.env.get("VAPID_PRIVATE_KEY") ?? "");
+// Keys are cleaned up (spaces, quotes, "KEY=" prefixes pasted by accident) and checked when a request arrives,
+// so a setup mistake shows up as a clear message instead of crashing the function.
+const clean = (v?: string) => String(v ?? "").trim().replace(/^[A-Z_]+\s*=\s*/, "").replace(/^["']|["']$/g, "").trim();
+let setupError = "";
+// deno-lint-ignore no-explicit-any
+let db: any = null;
+function setup() {
+  if (db) return true;
+  try {
+    const key = secretKey();
+    if (!SB_URL || !key) throw new Error("Supabase didn't provide its built-in keys to this function");
+    const pub = clean(Deno.env.get("VAPID_PUBLIC_KEY")), priv = clean(Deno.env.get("VAPID_PRIVATE_KEY"));
+    if (!pub) throw new Error("The secret VAPID_PUBLIC_KEY is missing (Edge Functions > Secrets)");
+    if (!priv) throw new Error("The secret VAPID_PRIVATE_KEY is missing (Edge Functions > Secrets)");
+    try { webpush.setVapidDetails(APP, pub, priv); }
+    catch (e) { throw new Error("The VAPID keys don't look right: " + (e as Error).message + " (check for missing characters)"); }
+    db = createClient(SB_URL, key, { auth: { persistSession: false, autoRefreshToken: false } });
+    setupError = "";
+    return true;
+  } catch (e) { setupError = (e as Error).message; console.error("setup:", setupError); return false; }
+}
 
 const NAMES: Record<string, string> = { nihith: "Nihith", rana: "Rana", abby: "Abby", aadi: "Aadi", esther: "Esther", tom: "Tom", minh: "Minh" };
 const EVERYONE = Object.keys(NAMES);
@@ -197,9 +216,11 @@ export async function handleReminder(which: string) {
 
 // ---------- checks you can run from the app ----------
 async function health() {
-  const pub = Deno.env.get("VAPID_PUBLIC_KEY") ?? "", priv = Deno.env.get("VAPID_PRIVATE_KEY") ?? "";
+  const pub = clean(Deno.env.get("VAPID_PUBLIC_KEY"));
+  if (!setup()) return { version: 3, ready: false, problem: setupError };
   const { count, error } = await db.from("push_subs").select("endpoint", { count: "exact", head: true });
-  return { version: 2, keys: !!pub && !!priv, publicKeyStart: pub.slice(0, 10), database: !error, phones: count ?? 0 };
+  const { error: e2 } = await db.from("push_log").select("key").limit(1);
+  return { version: 3, ready: !error && !e2, publicKeyStart: pub.slice(0, 10), database: error ? "can't read push_subs: " + error.message + " (did 04-notifications.sql run?)" : "ok", phones: count ?? 0 };
 }
 // "Send me a test": only reaches the phone that asked (it has to know its own private address), at most once a minute
 async function testPush(endpoint: string) {
@@ -217,7 +238,7 @@ async function testPush(endpoint: string) {
   }
 }
 
-const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "POST, GET, OPTIONS", "Access-Control-Allow-Headers": "content-type" };
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "POST, GET, OPTIONS", "Access-Control-Allow-Headers": "content-type, apikey, authorization, x-client-info" };
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (req.method !== "POST") return new Response("ok", { headers: CORS });
@@ -225,6 +246,7 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     let out: unknown = "nothing";
     if (body.health) out = await health();
+    else if (!setup()) return Response.json({ ok: false, problem: setupError }, { status: 500, headers: CORS });
     else if (typeof body.test === "string" && body.test.startsWith("https://")) out = await testPush(body.test);
     else if (typeof body.reminder === "string") out = await handleReminder(body.reminder);
     else if (typeof body.path === "string" && /^[a-z]+\/[A-Za-z0-9_-]{1,80}$/.test(body.path)) out = await handleDoc(body.path);
