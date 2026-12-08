@@ -115,7 +115,18 @@
   }
   ACT.pushSettings=function(){if(typeof closeSheet==='function')closeSheet();settings();};
   ACT.pushOff=function(){disable().then(function(){closeModal();});};
-  ACT.pushTest=function(){reg().then(function(r){r.showNotification('Test from the cabin 🔔',{body:'If you can see this, notifications work on this phone.',icon:'icons/icon-192.png',badge:'icons/badge-72.png',tag:'test'});});};
+  /* a real round trip: the app asks the cabin's notifier to send this phone a notification */
+  ACT.pushTest=function(t){
+    if(t){t.disabled=true;t.textContent='Sending…';}
+    current().then(function(s){
+      if(!s)throw new Error('not subscribed');
+      return save(s).catch(function(){}).then(function(){return fetch(CABIN_CONFIG.supabaseUrl+'/functions/v1/notify',{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify({test:s.endpoint})});});
+    }).then(function(r){return r.json();}).then(function(j){
+      var o=j&&j.out;
+      toast(o==='sent'?'Sent! It should pop up in a few seconds. (On iPhone, lock the screen or leave the app to see it.)':o==='wait a minute'?'Just sent one. Try again in a minute.':o==='nothing'?'The notifier needs the latest update (paste index.ts again in Supabase).':'Not sent: '+o);
+    }).catch(function(){toast('Couldn\u2019t reach the notifier. Check your connection, or that the notify function is deployed.');})
+    .then(function(){if(t){t.disabled=false;t.textContent='Send me a test';}});
+  };
   document.addEventListener('change',function(e){
     var k=e.target.dataset&&e.target.dataset.pk;if(!k)return;
     var p=prefs();p[k]=e.target.checked;lsSet('cc-push-prefs',p);

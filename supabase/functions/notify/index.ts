@@ -195,16 +195,42 @@ export async function handleReminder(which: string) {
   return "sent " + which;
 }
 
+// ---------- checks you can run from the app ----------
+async function health() {
+  const pub = Deno.env.get("VAPID_PUBLIC_KEY") ?? "", priv = Deno.env.get("VAPID_PRIVATE_KEY") ?? "";
+  const { count, error } = await db.from("push_subs").select("endpoint", { count: "exact", head: true });
+  return { version: 2, keys: !!pub && !!priv, publicKeyStart: pub.slice(0, 10), database: !error, phones: count ?? 0 };
+}
+// "Send me a test": only reaches the phone that asked (it has to know its own private address), at most once a minute
+async function testPush(endpoint: string) {
+  const { data: s } = await db.from("push_subs").select("endpoint,p256dh,auth").eq("endpoint", endpoint).maybeSingle();
+  if (!s) return "unknown phone";
+  if (!(await cooled("test:" + endpoint, 1))) return "wait a minute";
+  try {
+    await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
+      JSON.stringify({ title: "🔔 Test from the cabin", body: "Notifications reach this phone. You're all set!", url: APP + "#home", tag: "test" }), { TTL: 600 });
+    return "sent";
+  } catch (e) {
+    const code = (e as { statusCode?: number }).statusCode;
+    if (code === 404 || code === 410) await db.from("push_subs").delete().eq("endpoint", s.endpoint);
+    return "push service said " + (code ?? (e as Error).message);
+  }
+}
+
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "POST, GET, OPTIONS", "Access-Control-Allow-Headers": "content-type" };
 Deno.serve(async (req) => {
-  if (req.method !== "POST") return new Response("ok");
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  if (req.method !== "POST") return new Response("ok", { headers: CORS });
   try {
     const body = await req.json().catch(() => ({}));
-    let out = "nothing";
-    if (typeof body.reminder === "string") out = await handleReminder(body.reminder);
+    let out: unknown = "nothing";
+    if (body.health) out = await health();
+    else if (typeof body.test === "string" && body.test.startsWith("https://")) out = await testPush(body.test);
+    else if (typeof body.reminder === "string") out = await handleReminder(body.reminder);
     else if (typeof body.path === "string" && /^[a-z]+\/[A-Za-z0-9_-]{1,80}$/.test(body.path)) out = await handleDoc(body.path);
-    return Response.json({ ok: true, out });
+    return Response.json({ ok: true, out }, { headers: CORS });
   } catch (e) {
     console.error(e);
-    return Response.json({ ok: false }, { status: 500 });
+    return Response.json({ ok: false }, { status: 500, headers: CORS });
   }
 });
